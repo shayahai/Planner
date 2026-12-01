@@ -1,5 +1,5 @@
-const CACHE = 'planner-v5';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png','./img/rack.jpg','./img/db8.jpg','./img/db10.jpg','./img/plates.jpg','./img/backhoe.jpg','./img/loader.jpg','./img/buckets.jpg','./img/tools.jpg','./img/trowel.jpg','./img/coal1.jpg','./img/coal2.jpg','./img/coal3.jpg'];
+const CACHE = 'planner-v6';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png','./img/rack.jpg','./img/db8.jpg','./img/db10.jpg','./img/plates.jpg','./img/backhoe.jpg','./img/loader.jpg','./img/buckets.jpg','./img/tools.jpg','./img/trowel.jpg','./img/coal1.jpg','./img/coal2.jpg','./img/coal3.jpg','./img/dance.jpg','./img/rig.jpg','./img/spot.jpg','./img/crowd.jpg','./img/walkers.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
