@@ -1,6 +1,6 @@
 {
-  "name": "Planner — Karim & Shayah",
-  "short_name": "Planner",
+  "name": "the daily issue",
+  "short_name": "the daily issue",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
