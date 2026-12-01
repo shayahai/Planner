@@ -200,6 +200,10 @@ function events(){
 }
 function eventsOn(d){return events().filter(e=>e.dates.includes(d))}
 function tasksOn(d){const o=[];S.properties.forEach(p=>p.tasks.forEach(t=>{if(t.date===d)o.push({...t,addr:p.address,pid:p.id})}));return o}
+function adminFor(who,d){if(who!=='shayah')return[];const o=[],wd=parse(d).getDay();
+  if(wd===2)o.push(['inv','Send invoices','Every Tuesday']);
+  const diff=dayIdx(d)-dayIdx('2026-12-02');if(diff>=0&&diff%14===0)o.push(['pay','Complete pays','Every second Wednesday']);return o}
+function sk(e,d){return 'shift:'+S.profile+':'+e.id+':'+d}
 function rk(e){return 'roster:'+S.profile+':'+e.id}
 function isDone(k){return !!S.done[k]}
 
@@ -249,21 +253,22 @@ function planKarim(d,probe){useShift('karim',d);
   if(evY.length&&!work)notes.push(['info','Late finish last night — sleep in till '+fmt(wake)+'.']);
   const P='p:karim:'+d+':';
   items.push({t:wake,title:'Wake up',sub:demo?'Demolition day':'',c:'var(--amber)'});
-  items.push({t:wake+20,title:'Shisha #1',sub:'Morning',c:'var(--pink)',k:P+'sh1'});busy.push([wake+20,wake+50]);
   if(work){const s=420,e=930;items.push({t:s,end:e,title:'On site',sub:tasks.map(t=>t.type+' · '+t.addr).join('\n'),c:'var(--amber)'});busy.push([s,e])}
-  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:'Roster — '+evT.map(e=>e.name).join(', '),sub:'Afterpay Arena · tap time to change',c:'var(--violet)',k:rk(evT[0]),shift:d});busy.push([ROSTER_START,ROSTER_END+30])}
+  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:'Event — '+evT.map(e=>e.name).join(', '),sub:'Security shift · Afterpay Arena · tap time to change',c:'var(--violet)',k:sk(evT[0],d),shift:d});busy.push([ROSTER_START,ROSTER_END+30])}
   S.padel.filter(p=>p.date===d).forEach(p=>{items.push({t:p.start,end:p.start+90,title:'Padel',sub:'90 min',c:'var(--blue)',k:'padel:'+p.id,del:p.id});busy.push([p.start,p.start+90])});
-  if(evT.length&&work)notes.push(['warn','Site work and roster overlap today (shift starts midday).']);
-  const early=evT.length&&ROSTER_START>=1050;const dinner=evT.length?(early?ROSTER_START-60:1080):(free(busy,1110,1155)?1110:1215);
-  if(!evT.length)items.push({t:dinner,title:'Dinner',sub:evT.length?(early?'Before your shift':'On shift break'):'',c:'var(--teal)',k:P+'dinner'});if(!evT.length)busy.push([dinner,dinner+45]);
-  let mid=evT.length?(early?ROSTER_START-120:1125):dinner+60;if(!evT.length&&!free(busy,mid,mid+30))mid=dinner+120;
-  items.push({t:mid,title:'Shisha #2',sub:evT.length?'On break':'',c:'var(--pink)',k:P+'sh2'});if(!evT.length)busy.push([mid,mid+30]);
-  const night=evT.length?ROSTER_END+40:sleep-45;
-  items.push({t:night,title:'Shisha #3',sub:'Before bed',c:'var(--pink)',k:P+'sh3'});busy.push([night,night+30]);
-  let cands=work&&!evT.length?[945,1020,1170,1230]:evT.length&&!work?[wake+40,wake+30,wake+60,720,780,840]:work?[]:[wake+60,600,660,1020,1080];
+  if(evT.length&&work)notes.push(['warn','Site work and event shift overlap today.']);
+  const dinner=free(busy,1110,1155)?1110:1215;
+  if(!evT.length){items.push({t:dinner,title:'Dinner',sub:'',c:'var(--teal)',k:P+'dinner'});busy.push([dinner,dinner+45])}
+  let cands=work&&!evT.length?[945,1020,1170,1230]:evT.length&&!work?[wake+60,wake+75,720,780,840,wake+45]:work?[]:[wake+60,600,660,1020,1080];
   const g=pick(busy,cands,75,wake+30,sleep-90);if(probe)return g;
   const si=g!=null&&sessionItem('karim',d,g,P);
-  if(si)items.push(si);else notes.push(['info','Rest day — no training scheduled.']);
+  if(si){items.push(si);busy.push([si.t,si.end])}else notes.push(['info','Rest day — no training scheduled.']);
+  // shisha — never while on site or at the event; 2 is fine if 3 won't fit
+  const shs=[[1,'Morning',[wake+15,wake+20,wake+30,wake+45,wake+60,wake+90]],
+    [2,evT.length?'Before the shift':'Afternoon',evT.length?[ROSTER_START-45,ROSTER_START-60,ROSTER_START-90,ROSTER_START-120,780,840]:work?[945,975,1020,dinner+60,dinner+90]:[dinner+60,dinner+90,900,960,780]],
+    [3,'Before bed',evT.length?[ROSTER_END+40,ROSTER_END+35]:[sleep-45,sleep-60,sleep-75]]];
+  let shc=0;shs.forEach(([n,lab,c])=>{const t=pick(busy,c,30,wake+10,sleep-15);if(t!=null){items.push({t,title:'Shisha #'+n,sub:lab,c:'var(--pink)',k:P+'sh'+n});busy.push([t,t+30]);shc++}});
+  if(shc<3)notes.push(['info',shc+' shisha today — none while working.']);
   items.push({t:sleep,title:'Sleep',sub:demoTm?'Wake 6am for demo':evT.length?'Late finish':'',c:'var(--mut)'});
   items.sort((a,b)=>a.t-b.t);return{items,notes,busy,wake,sleep};
 }
@@ -280,6 +285,7 @@ function planShayah(d,probe){useShift('shayah',d);
   if(evY.length)notes.push(['info','Late finish last night — sleep in till '+fmt(wake)+'.']);
   items.push({t:wake,title:'Wake up',sub:'',c:'var(--pink)'});
   const l=wake+60;items.push({t:l,title:'Laundry',sub:'Daily',c:'var(--blue)',k:P+'laundry'});busy.push([l,l+45]);
+  adminFor('shayah',d).forEach(([id,t,s])=>{const a=pick(busy,[l+60,l+90,600,660,720,780,840,900,960,1020],45,wake+30,evT.length?ROSTER_START:sleep-60);if(a!=null){items.push({t:a,end:a+45,title:t,sub:s,c:'var(--amber)',k:'adm:shayah:'+id+':'+d});busy.push([a,a+45])}});
   if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:evT.map(e=>e.name).join(', '),sub:'Work · Afterpay Arena · tap time to change',c:'var(--violet)',k:rk(evT[0]),shift:d});busy.push([ROSTER_START,ROSTER_END])}
   if(!evT.length){const early=evT.length&&ROSTER_START>=1050,dn=evT.length?(early?ROSTER_START-60:1080):1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?(early?' · before your shift':' · on break'):''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45]);
    const ck=evT.length?pick(busy,[ROSTER_START-75,ROSTER_START-105,wake+30,wake+15,ROSTER_START-45],30,wake,ROSTER_START):dn-60;
@@ -338,13 +344,14 @@ function itemHTML(i){return `<div class="it ${i.done?'done':''}"><div class="sp"
 function bizItems(d){
   const o=[];
   if(S.profile==='karim')tasksOn(d).forEach(t=>o.push({k:'task:'+t.pid+':'+t.id,done:t.done,kick:t.type,title:t.addr,sub:t.note||'',c:t.type==='Demolition'?'var(--red)':'var(--amber)'}));
-  eventsOn(d).forEach(e=>o.push({k:rk(e),done:isDone(rk(e)),kick:S.profile==='karim'?'Roster · Security':'Work · Afterpay Arena',title:(S.profile==='karim'?'Roster — ':'')+e.name,sub:(o=>fmt(o.s)+' – '+fmt(o.e))(shiftOf(S.profile,d))+(e.dates.length>1?' · '+e.dates.length+' dates':''),c:'var(--violet)',shift:d}));
+  adminFor(S.profile,d).forEach(([id,t,s])=>{const kk='adm:'+S.profile+':'+id+':'+d;o.push({k:kk,done:isDone(kk),kick:'Admin',title:t,sub:s,c:'var(--amber)'})});
+  eventsOn(d).forEach(e=>{const kk=S.profile==='karim'?sk(e,d):rk(e);o.push({k:kk,done:isDone(kk),kick:S.profile==='karim'?'Event · security shift':'Work · Afterpay Arena',title:(S.profile==='karim'?'Event — ':'')+e.name,sub:(o=>fmt(o.s)+' – '+fmt(o.e))(shiftOf(S.profile,d))+(e.dates.length>1?' · '+e.dates.length+' dates':''),c:'var(--violet)',shift:d})});
   return o;
 }
 function render(){
   const a=$('app');let h='';
   if(V.screen==='home')h=home();
-  else if(V.screen==='biz')h=V.prop?propView():V.tab==='week'?weekView():V.tab==='month'?monthView():V.tab==='props'?propsView():eventsView();
+  else if(V.screen==='biz')h=V.prop?propView():V.tab==='week'?weekView():V.tab==='month'?monthView():V.tab==='props'?propsView():V.tab==='todo'?todoView():eventsView();
   else if(V.screen==='training')h=trainingView();
   else if(V.screen==='dinner')h=dinnerView();
   else h=personalView();
@@ -375,7 +382,7 @@ function home(){
       ${ln('01.1','This week',pad(k?tasks+ev.size:ev.size),'biz:week')}
       ${ln('01.2','Full month','→','biz:month')}
       ${k?ln('01.3','Properties',pad(S.properties.length),'biz:props'):''}
-      ${ln(k?'01.4':'01.3',k?'Security rosters':'Arena events',pad(ev.size),'biz:events')}
+      ${k?ln('01.4','To do · rosters & building',pad(openTodos()),'biz:todo'):ln('01.3','Arena events',pad(ev.size),'biz:events')}
     </div>
     <div class="sec"><div class="no">02</div><div><div class="hd">Personal</div></div>
       ${ln('02.1',"Today's plan",fmt(p.wake),'personal')}
@@ -475,10 +482,30 @@ function dinnerView(){
   h+='</div><div class="kick" style="margin-top:30px">The full menu</div><div class="list">'+MEALS.map((m,i)=>`<div class="li"><span class="n">№${pad(i+1)}</span><span><div class="a">${esc(m[0])}</div><div class="m">${esc(m[1])}</div></span><span></span></div>`).join('')+'</div>';
   return h+folio('02.5 / Dinner',pad(wkno(w)));
 }
+function rosterDue(e){return add(e.dates[0],-5)}
+function openTodos(){return events().filter(e=>!isDone('roster:karim:'+e.id)&&e.dates[e.dates.length-1]>=today()&&rosterDue(e)<=add(today(),14)).length+(S.todos||[]).filter(t=>!t.done).length}
+function todoView(){
+  const f=V.filter||'up';S.todos=S.todos||[];
+  let h=hdr('01.4 — To do','The <em>to do</em> list','Admin, not the daily plan — rosters to staff, trades and materials to organise.');
+  h=h.replace('<div class="kick">',heroImg('img/walkers.jpg','To do',openTodos()+' open',240)+'<div class="kick">');
+  h+=`<div class="kick" style="margin-top:6px">Building</div><div class="form" style="margin-top:8px"><div class="chips">${['Trades','Materials','Demo day','Other'].map(t=>`<button class="chip ${(V.ttype||'Trades')===t?'on':''}" data-a="ttype" data-v="${t}">${t}</button>`).join('')}</div>
+  <select id="tprop"><option value="">No property</option>${S.properties.map(p=>`<option value="${p.id}">${esc(p.address)}</option>`).join('')}</select>
+  <input id="tnote2" placeholder="What needs organising — book sparky, order tiles…"><div class="lbl">Due</div><input type="date" id="tdue" value="${today()}"><button class="btn full" data-a="addtodo">Add to do</button></div><div class="list">`;
+  const td=[...S.todos].sort((a,b)=>(a.done-b.done)||(a.date<b.date?-1:1));
+  if(!td.length)h+='<div class="empty">Nothing to organise yet.</div>';
+  td.forEach(t=>{const pr=S.properties.find(p=>p.id===t.pid);h+=`<div class="li"><span class="n">${dd(t.date).slice(0,5)}</span><span style="${t.done?'text-decoration:line-through;color:var(--dim)':''}"><div class="a">${esc(t.note||t.type)}</div><div class="m">${esc(t.type)}${pr?' · '+esc(pr.address):''}${!t.done&&t.date<today()?' · overdue':''}</div></span><span class="row" style="gap:6px"><button class="del" data-a="deltodo" data-v="${t.id}">×</button><button class="chk ${t.done?'on':''}" data-a="ticktodo" data-v="${t.id}"></button></span></div>`});
+  h+=`</div><div class="kick" style="margin-top:34px">Security rosters</div><div class="dek" style="margin:6px 0 10px">One roster per event — complete it 5 days before. Ticked rosters stay here until the event is over. Working the event sits in the daily plan.</div>
+  <div class="tabs" style="margin-top:0">${[['up','Upcoming'],['done','Done'],['all','All']].map(([v,l])=>`<button class="${f===v?'on':''}" data-a="filt" data-v="${v}">${l}</button>`).join('')}</div><div class="list">`;
+  const list=events().filter(e=>{const dn=isDone('roster:karim:'+e.id);return f==='all'||(f==='done'?dn:e.dates[e.dates.length-1]>=today())}).sort((a,b)=>a.dates[0]<b.dates[0]?-1:1);
+  list.forEach(e=>{const key='roster:karim:'+e.id,dn=isDone(key),due=rosterDue(e),od=!dn&&due<today();const dts=e.dates.length>3?nice(e.dates[0])+' – '+nice(e.dates[e.dates.length-1]):e.dates.map(nice).join(', ');
+    h+=`<div class="li"><span class="n">${dd(due).slice(0,5)}</span><span style="${dn?'text-decoration:line-through;color:var(--dim)':''}"><div class="a">Roster — ${esc(e.name)}</div><div class="m">Staff the security roster · due ${nice(due)}${od?' · overdue':''} · event ${dts}</div></span><button class="chk ${dn?'on':''}" data-a="tick" data-k="${key}"></button></div>`});
+  h+=`</div><div class="kick" style="margin-top:30px">Add an event</div><div class="form" style="margin-top:6px"><input id="ename" placeholder="Event name"><input type="date" id="edate" value="${today()}"><button class="btn full" data-a="addev">Add event</button></div>`;
+  return h+folio('01.4 / To do','04');
+}
 function nav(){
   const n=$('nav'),show=V.screen==='biz';
   n.style.display=show?'flex':'none';document.body.classList.toggle('noNav',!show);if(!show){n.innerHTML='';return}
-  const tabs=S.profile==='karim'?[['week','Week'],['month','Month'],['props','Sites'],['events','Security']]:[['week','Week'],['month','Month'],['events','Events']];
+  const tabs=S.profile==='karim'?[['week','Week'],['month','Month'],['props','Sites'],['todo','To do']]:[['week','Week'],['month','Month'],['events','Events']];
   n.innerHTML='<div class="in">'+tabs.map(([v,l])=>`<button class="${V.tab===v&&!V.prop?'on':''}" data-a="tab" data-v="${v}">${l}</button>`).join('')+'</div>';
 }
 
@@ -511,6 +538,10 @@ document.addEventListener('click',e=>{
     case 'shiftreset':if(S.shifts)delete S.shifts[S.profile+'|'+V.shiftEdit];V.shiftEdit=null;save();break;
     case 'shiftsave':{const t=x=>{const[a,b]=x.split(':').map(Number);return a*60+b};let s=t($('shs').value),e=t($('she').value);if(e<=s)e+=1440;S.shifts=S.shifts||{};S.shifts[S.profile+'|'+V.shiftEdit]={s,e};V.shiftEdit=null;save();break}
     case 'changepin':showLock('verify');return;
+    case 'ttype':V.ttype=v;V.keepScroll=true;break;
+    case 'addtodo':{const n=$('tnote2').value.trim();S.todos=S.todos||[];S.todos.push({id:uid(),type:V.ttype||'Trades',pid:$('tprop').value,note:n,date:$('tdue').value||today(),done:false});save();V.keepScroll=true;break}
+    case 'ticktodo':{const t=(S.todos||[]).find(x=>x.id===v);if(t)t.done=!t.done;save();V.keepScroll=true;break}
+    case 'deltodo':S.todos=(S.todos||[]).filter(x=>x.id!==v);save();V.keepScroll=true;break;
     case 'cover':$('coverIn').click();return;
     case 'coverreset':if(S.cover)delete S.cover[S.profile];save();break;
     case 'padelform':V.padelForm=true;break;
