@@ -386,6 +386,7 @@ function home(){
     </div>
   </div>
   ${navigator.standalone||matchMedia('(display-mode: standalone)').matches?'':'<div class="tip">Install — Share → Add to Home Screen</div>'}
+  <button class="tip" data-a="changepin" style="display:block;text-decoration:underline;text-underline-offset:4px">Change passcode</button>
   ${folio('Contents','01')}`;
 }
 function hdr(no,title,dek){return `${mast(no)}<button class="back" data-a="home">← Contents</button><div class="kick">${no}</div><div class="h1">${title}</div>${dek?`<div class="dek">${dek}</div>`:''}`}
@@ -509,6 +510,7 @@ document.addEventListener('click',e=>{
     case 'shiftclose':V.shiftEdit=null;break;
     case 'shiftreset':if(S.shifts)delete S.shifts[S.profile+'|'+V.shiftEdit];V.shiftEdit=null;save();break;
     case 'shiftsave':{const t=x=>{const[a,b]=x.split(':').map(Number);return a*60+b};let s=t($('shs').value),e=t($('she').value);if(e<=s)e+=1440;S.shifts=S.shifts||{};S.shifts[S.profile+'|'+V.shiftEdit]={s,e};V.shiftEdit=null;save();break}
+    case 'changepin':showLock('verify');return;
     case 'cover':$('coverIn').click();return;
     case 'coverreset':if(S.cover)delete S.cover[S.profile];save();break;
     case 'padelform':V.padelForm=true;break;
@@ -525,13 +527,15 @@ document.addEventListener('click',e=>{
 /* ---------- passcode lock ---------- */
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('planner:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const L={pin:'',first:null};
-function lockUI(msg){const saved=localStorage.getItem('planner-pin');const t=!saved?(L.first?'Confirm your passcode':'Create a 4-digit passcode'):'Enter passcode';
+function lockUI(msg){_lockUI(msg);if(L.mode)$('lock').insertAdjacentHTML('beforeend','<button class="back" style="margin-top:10px" data-pin-cancel>Cancel</button>')}
+function _lockUI(msg){const saved=L.mode==='new'?null:localStorage.getItem('planner-pin');const t=L.mode==='verify'?'Enter current passcode':L.mode==='new'&&!L.first?'Choose a new passcode':!saved?(L.first?'Confirm your passcode':'Create a 4-digit passcode'):'Enter passcode';
   $('lock').innerHTML=`${LOGO(1.4)}<div style="font-family:var(--serif);font-weight:300;font-size:22px;letter-spacing:-.02em">the daily issue</div><div class="lt">${t}</div><div class="dotsrow" id="ld">${[0,1,2,3].map(i=>`<i class="${i<L.pin.length?'f':''}"></i>`).join('')}</div><div class="err">${msg||''}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-pin="${k}">${k}</button>`).join('')}</div>`}
-function showLock(){$('lock').style.display='flex';L.pin='';L.first=null;lockUI()}
-$('lock').addEventListener('click',async e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.stopPropagation();const k=b.dataset.pin;
+function showLock(mode){$('lock').style.display='flex';L.pin='';L.first=null;L.mode=mode||null;lockUI()}
+$('lock').addEventListener('click',async e=>{if(e.target.closest('[data-pin-cancel]')){L.mode=null;unlock();return}const b=e.target.closest('[data-pin]');if(!b)return;e.stopPropagation();const k=b.dataset.pin;
   if(k==='⌫')L.pin=L.pin.slice(0,-1);else if(L.pin.length<4)L.pin+=k;lockUI();if(L.pin.length<4)return;
-  const saved=localStorage.getItem('planner-pin'),hv=await sha(L.pin);let err='';
-  if(!saved){if(!L.first){L.first=hv;L.pin='';return lockUI()}if(L.first===hv){localStorage.setItem('planner-pin',hv);return unlock()}err="Didn't match — try again";L.first=null}
+  const saved=L.mode==='new'?null:localStorage.getItem('planner-pin'),hv=await sha(L.pin);let err='';
+  if(L.mode==='verify'){if(saved===hv){L.mode='new';L.pin='';L.first=null;return lockUI()}L.pin='';lockUI('Wrong passcode');$('ld').classList.add('shake');return}
+  if(!saved){if(!L.first){L.first=hv;L.pin='';return lockUI()}if(L.first===hv){localStorage.setItem('planner-pin',hv);L.mode=null;return unlock()}err="Didn't match — try again";L.first=null}
   else if(saved===hv)return unlock();else err='Wrong passcode';
   L.pin='';lockUI(err);$('ld').classList.add('shake');if(navigator.vibrate)navigator.vibrate(60)});
 function unlock(){sessionStorage.setItem('planner-ok','1');$('lock').style.display='none'}
