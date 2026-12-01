@@ -274,11 +274,16 @@ function planShayah(d,probe){
   items.push({t:wake,title:'Wake up',sub:'',c:'var(--pink)'});
   const l=wake+60;items.push({t:l,title:'Laundry',sub:'Daily',c:'var(--blue)',k:P+'laundry'});busy.push([l,l+45]);
   if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:evT.map(e=>e.name).join(', '),sub:'Work · Afterpay Arena',c:'var(--violet)',k:rk(evT[0])});busy.push([ROSTER_START,ROSTER_END])}
-  {const dn=evT.length?1080:1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?' · on break':''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45])}
+  {const dn=evT.length?1080:1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?' · on break':''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45]);
+   const ck=evT.length?pick(busy,[wake+30,wake+15,ROSTER_START-45],30,wake,ROSTER_START):dn-60;
+   if(ck!=null){const len=evT.length?30:55;items.push({t:ck,end:ck+len,title:evT.length?'Prep & pack dinner':'Prep & cook dinner',sub:m[0]+(evT.length?' · to eat on your break':''),c:'var(--amber)',k:P+'cook'});busy.push([ck,ck+len])}}
   if(cleaningDays(monday(d)).includes(d)){const c=pick(busy,[wake+120,wake+90,780,840,600],120,wake,sleep-60);if(c!=null){items.push({t:c,end:c+120,title:'Clean the house',sub:'2× a week',c:'var(--amber)',k:P+'clean'});busy.push([c,c+120])}}
   const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,1020,1080],75,wake+30,sleep-90);if(probe)return g;
   const si=g!=null&&sessionItem('shayah',d,g,P);
   if(si)items.push(si);else notes.push(['info','Rest day — no training scheduled.']);
+  if(si&&si.kind==='gym'){const wp=weekPlan('shayah',monday(d)),gd=Object.keys(wp).filter(x=>wp[x].kind==='gym').sort(),sd=[gd[0],gd[2]||gd[1]];
+    if(sd.includes(d)){const s=si.end+15;if(s+45<=sleep&&free(busy,s,s+45)){const nx=sd.find(x=>x>d)||add(monday(d),7);let ml=[],x=d;while(x<nx&&ml.length<5){ml.push(mealFor(x)[0]);x=add(x,1)}
+      items.push({t:s,end:s+45,title:'Grocery shop',sub:'Straight after gym · for: '+ml.join(', '),c:'var(--amber)',k:P+'shop'});busy.push([s,s+45])}}}
   items.push({t:sleep,title:'Sleep',sub:'',c:'var(--mut)'});
   items.sort((a,b)=>a.t-b.t);return{items,notes,busy,wake,sleep};
 }
