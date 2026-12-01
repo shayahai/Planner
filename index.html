@@ -284,6 +284,8 @@ function planShayah(d,probe){useShift('shayah',d);
   if(!evT.length){const early=evT.length&&ROSTER_START>=1050,dn=evT.length?(early?ROSTER_START-60:1080):1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?(early?' · before your shift':' · on break'):''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45]);
    const ck=evT.length?pick(busy,[ROSTER_START-75,ROSTER_START-105,wake+30,wake+15,ROSTER_START-45],30,wake,ROSTER_START):dn-60;
    if(ck!=null){const len=evT.length?30:55;items.push({t:ck,end:ck+len,title:evT.length?'Prep & pack dinner':'Prep & cook dinner',sub:m[0]+(evT.length?' · to eat on your break':''),c:'var(--amber)',k:P+'cook'});busy.push([ck,ck+len])}}
+  else{const m=mealFor(d),ck=pick(busy,[ROSTER_START-75,ROSTER_START-105,ROSTER_START-45,wake+30,wake+15],30,wake,ROSTER_START);
+   if(ck!=null){items.push({t:ck,end:ck+30,title:'Prep & pack dinner',sub:m[0]+' · to take to work',c:'var(--amber)',k:P+'cook'});busy.push([ck,ck+30])}}
   if(cleaningDays(monday(d)).includes(d)){const c=pick(busy,[wake+120,wake+90,780,840,600],120,wake,sleep-60);if(c!=null){items.push({t:c,end:c+120,title:'Clean the house',sub:'2× a week',c:'var(--amber)',k:P+'clean'});busy.push([c,c+120])}}
   const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,840,900,960,1020,1080],75,wake+30,sleep-90);if(probe)return g;
   const si=g!=null&&sessionItem('shayah',d,g,P);
@@ -468,7 +470,7 @@ function dinnerView(){
   let h=`${mast('02.5 — Dinner')}<button class="back" data-a="home">← Contents</button>
   ${heroImg('img/fd_forks.jpg','Dinner','No pork · protein, rice, veg',280)}<div class="kick">02.5 — Dinner</div><div class="h1">Dinner <em>ideas</em></div><div class="dek">Healthy, high-protein, no pork — protein, rice and vegetables. A different one every night.</div>`;
   h+=`<div class="ctrl"><button class="arr" data-a="pw" data-v="-7">←</button><span>Week of ${nice(w)}</span><button class="arr" data-a="pw" data-v="7">→</button></div><div class="list">`;
-  for(let i=0;i<7;i++){const d=add(w,i),m=mealFor(d);if(eventsOn(d).length){h+=`<div class="li"><span class="n">${dname(d).toUpperCase()}</span><span><div class="a mut"><em>Work night</em></div><div class="m">No cooking · ${esc(eventsOn(d)[0].name)}</div></span><span></span></div>`;continue}h+=`<div class="li"><span class="n">${dname(d).toUpperCase()}</span><span><div class="a">${d===today()?'<em>':''}${esc(m[0])}${d===today()?'</em>':''}</div><div class="m">${esc(m[1])}</div></span><span class="mut mono" style="font-size:10px">${d===today()?'Tonight':''}</span></div>`}
+  for(let i=0;i<7;i++){const d=add(w,i),m=mealFor(d);if(eventsOn(d).length){h+=`<div class="li"><span class="n">${dname(d).toUpperCase()}</span><span><div class="a mut"><em>Work night</em></div><div class="m">Prep &amp; pack: ${esc(m[0])} · ${esc(eventsOn(d)[0].name)}</div></span><span></span></div>`;continue}h+=`<div class="li"><span class="n">${dname(d).toUpperCase()}</span><span><div class="a">${d===today()?'<em>':''}${esc(m[0])}${d===today()?'</em>':''}</div><div class="m">${esc(m[1])}</div></span><span class="mut mono" style="font-size:10px">${d===today()?'Tonight':''}</span></div>`}
   h+='</div><div class="kick" style="margin-top:30px">The full menu</div><div class="list">'+MEALS.map((m,i)=>`<div class="li"><span class="n">№${pad(i+1)}</span><span><div class="a">${esc(m[0])}</div><div class="m">${esc(m[1])}</div></span><span></span></div>`).join('')+'</div>';
   return h+folio('02.5 / Dinner',pad(wkno(w)));
 }
