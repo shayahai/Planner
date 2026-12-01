@@ -280,11 +280,11 @@ function planShayah(d,probe){
   if(cleaningDays(monday(d)).includes(d)){const c=pick(busy,[wake+120,wake+90,780,840,600],120,wake,sleep-60);if(c!=null){items.push({t:c,end:c+120,title:'Clean the house',sub:'2× a week',c:'var(--amber)',k:P+'clean'});busy.push([c,c+120])}}
   const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,840,900,960,1020,1080],75,wake+30,sleep-90);if(probe)return g;
   const si=g!=null&&sessionItem('shayah',d,g,P);
-  if(si)items.push(si);else notes.push(['info','Rest day — no training scheduled.']);
+  if(si){items.push(si);busy.push([si.t,si.end])}else notes.push(['info','Rest day — no training scheduled.']);
   if(si&&si.kind==='gym'){const wp=weekPlan('shayah',monday(d)),gd=Object.keys(wp).filter(x=>wp[x].kind==='gym').sort(),sd=[gd[0],gd[2]||gd[1]];
     if(sd.includes(d)){const s=si.end+15;if(s+45<=sleep&&free(busy,s,s+45)){const nx=sd.find(x=>x>d)||add(monday(d),7);let ml=[],x=d;while(x<nx&&ml.length<5){ml.push(mealFor(x)[0]);x=add(x,1)}
       items.push({t:s,end:s+45,title:'Grocery shop',sub:'Straight after gym · for: '+ml.join(', '),c:'var(--amber)',k:P+'shop'});busy.push([s,s+45])}}}
-  {const ev=evT.length,len=ev?30:60,st=pick(busy,ev?[wake+30,wake+45,wake+60,wake+90,660,690,780,840,wake]:[wake+30,wake+60,600,660,720,780,840,900,960],len,wake,ev?ROSTER_START:1020);
+  {const ev=evT.length,len=ev?30:60,st=pick(busy,ev?[wake+30,wake+45,wake+60,wake+90,660,690,780,840,wake+20]:[wake+30,wake+60,600,660,720,780,840,900,960],len,wake+20,ev?ROSTER_START:1020);
    if(st!=null){items.push({t:st,end:st+len,title:'10,000 steps',sub:ev?'Top-up walk — the shift covers the rest':'Walk around the block or incline treadmill · done before 5pm',c:'var(--blue)',k:P+'steps',kind2:'steps'});busy.push([st,st+len])}
    else notes.push(['info','Busy day — fit your 10,000 steps in on the go.'])}
   items.push({t:sleep,title:'Sleep',sub:'',c:'var(--mut)'});
