@@ -130,6 +130,9 @@ input[type=date],input[type=time]{font-family:var(--mono);font-size:14px;min-hei
 .folio{display:flex;justify-content:space-between;margin-top:34px;padding-top:10px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--mut)}
 .tip{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-top:16px}
 .fade{animation:f .3s ease}@keyframes f{from{opacity:0}to{opacity:1}}
+.sheetbg{position:fixed;inset:0;background:rgba(22,21,20,.35);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--paper2);border-top:1px solid var(--ink);padding:22px 22px calc(26px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
 .lock{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
 .lock .lt{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.02em;text-align:center}
 .lock .dotsrow{display:flex;gap:16px;height:14px}.lock .dotsrow i{width:12px;height:12px;border-radius:50%;border:1px solid var(--ink)}.lock .dotsrow i.f{background:var(--ink)}
@@ -164,7 +167,10 @@ const ARENA=[
 ['netball','Netball World Cup',null,['2027-08-25','2027-09-05']],['pitbull','Pitbull',['2027-09-17','2027-09-18']],
 ['nickelback','Nickelback',['2027-10-14']],['sooshi','Sooshi Mango',['2027-10-16']]
 ];
-const ROSTER_START=12*60, ROSTER_END=24*60; // shift midday–midnight
+let ROSTER_START=15*60, ROSTER_END=24*60; // default shift 3pm–midnight, editable per event day
+function shiftOf(who,d){const o=(S.shifts||{})[who+'|'+d];return o||{s:900,e:1440}}
+function useShift(who,d){const o=shiftOf(who,d);ROSTER_START=o.s;ROSTER_END=o.e}
+const hm=m=>pad(Math.floor((m%1440)/60))+':'+pad(m%60);
 
 /* ---------- helpers ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -229,31 +235,32 @@ function weekPlan(who,ws){
 }
 function sessionItem(who,d,g,P){const a=weekPlan(who,monday(d))[d];if(!a)return null;const pil=a.kind==='pil',len=pil?50:75;
   return {t:g,end:g+len,title:(pil?'Pilates':'Gym')+' — '+a.s[0],sub:a.s[1]+'\n'+a.s[2].join('\n'),c:'var(--teal)',k:P+(pil?'pilates':'gym'),ai:1,kind:pil?'pil':'gym',img:a.s[3]}}
-function planKarim(d,probe){
+function planKarim(d,probe){useShift('karim',d);
   const tasks=tasksOn(d),work=tasks.length>0,demo=tasks.some(t=>t.type==='Demolition');
   const evT=eventsOn(d),evY=eventsOn(add(d,-1));
   const tmT=tasksOn(add(d,1)),demoTm=tmT.some(t=>t.type==='Demolition'),workTm=tmT.length>0;
   const notes=[],items=[],busy=[];
-  const wake=demo?360:work?390:evY.length?600:510;
-  const sleep=evT.length?1530:demoTm?1305:workTm?1350:1410;
-  if(evT.length)notes.push(['info','Event night — '+evT.map(e=>e.name).join(', ')+'. Bed around 1:30am.']);
-  if(evT.length&&demoTm)notes.push(['warn','Demo tomorrow at 6am after an event night — only ~4.5h sleep. Try to finish the shift early.']);
+  const yEnd=shiftOf('karim',add(d,-1)).e,lateWake=Math.max(510,Math.min(720,yEnd+90+510-1440));
+  const wake=demo?360:work?390:evY.length?lateWake:510;
+  const sleep=evT.length?ROSTER_END+90:demoTm?1305:workTm?1350:1410;
+  if(evT.length)notes.push(['info','Event night — '+evT.map(e=>e.name).join(', ')+'. Shift '+fmt(ROSTER_START)+' – '+fmt(ROSTER_END)+', bed around '+fmt(sleep)+'.']);
+  if(evT.length&&demoTm)notes.push(['warn','Demo tomorrow at 6am after an event night — only ~'+Math.round((1800-sleep)/30)/2+'h sleep. Try to finish the shift early.']);
   else if(demoTm)notes.push(['info','Demolition tomorrow — 6am wake, lights out by 9:45pm.']);
-  if(evY.length&&!work)notes.push(['info','Late finish last night — sleep in till 10am.']);
+  if(evY.length&&!work)notes.push(['info','Late finish last night — sleep in till '+fmt(wake)+'.']);
   const P='p:karim:'+d+':';
   items.push({t:wake,title:'Wake up',sub:demo?'Demolition day':'',c:'var(--amber)'});
   items.push({t:wake+20,title:'Shisha #1',sub:'Morning',c:'var(--pink)',k:P+'sh1'});busy.push([wake+20,wake+50]);
   if(work){const s=420,e=930;items.push({t:s,end:e,title:'On site',sub:tasks.map(t=>t.type+' · '+t.addr).join('\n'),c:'var(--amber)'});busy.push([s,e])}
-  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:'Roster — '+evT.map(e=>e.name).join(', '),sub:'Afterpay Arena',c:'var(--violet)',k:rk(evT[0])});busy.push([ROSTER_START,ROSTER_END+30])}
+  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:'Roster — '+evT.map(e=>e.name).join(', '),sub:'Afterpay Arena · tap time to change',c:'var(--violet)',k:rk(evT[0]),shift:d});busy.push([ROSTER_START,ROSTER_END+30])}
   S.padel.filter(p=>p.date===d).forEach(p=>{items.push({t:p.start,end:p.start+90,title:'Padel',sub:'90 min',c:'var(--blue)',k:'padel:'+p.id,del:p.id});busy.push([p.start,p.start+90])});
   if(evT.length&&work)notes.push(['warn','Site work and roster overlap today (shift starts midday).']);
-  const dinner=evT.length?1080:(free(busy,1110,1155)?1110:1215);
-  items.push({t:dinner,title:'Dinner',sub:evT.length?'On shift break':'',c:'var(--teal)',k:P+'dinner'});if(!evT.length)busy.push([dinner,dinner+45]);
-  let mid=evT.length?1125:dinner+60;if(!evT.length&&!free(busy,mid,mid+30))mid=dinner+120;
+  const early=evT.length&&ROSTER_START>=1050;const dinner=evT.length?(early?ROSTER_START-60:1080):(free(busy,1110,1155)?1110:1215);
+  items.push({t:dinner,title:'Dinner',sub:evT.length?(early?'Before your shift':'On shift break'):'',c:'var(--teal)',k:P+'dinner'});if(!evT.length)busy.push([dinner,dinner+45]);
+  let mid=evT.length?(early?ROSTER_START-120:1125):dinner+60;if(!evT.length&&!free(busy,mid,mid+30))mid=dinner+120;
   items.push({t:mid,title:'Shisha #2',sub:evT.length?'On break':'',c:'var(--pink)',k:P+'sh2'});if(!evT.length)busy.push([mid,mid+30]);
   const night=evT.length?ROSTER_END+40:sleep-45;
   items.push({t:night,title:'Shisha #3',sub:'Before bed',c:'var(--pink)',k:P+'sh3'});busy.push([night,night+30]);
-  let cands=work&&!evT.length?[945,1020,1170,1230]:evT.length&&!work?[wake+40,wake+30,wake+60]:work?[]:[wake+60,600,660,1020,1080];
+  let cands=work&&!evT.length?[945,1020,1170,1230]:evT.length&&!work?[wake+40,wake+30,wake+60,720,780,840]:work?[]:[wake+60,600,660,1020,1080];
   const g=pick(busy,cands,75,wake+30,sleep-90);if(probe)return g;
   const si=g!=null&&sessionItem('karim',d,g,P);
   if(si)items.push(si);else notes.push(['info','Rest day — no training scheduled.']);
@@ -266,16 +273,16 @@ function cleaningDays(weekStart){
   [1,5].forEach(pref=>{for(const o of [0,1,-1,2,-2,3,-3]){const i=pref+o;if(i<0||i>6)continue;const d=ds[i];if(!eventsOn(d).length&&!chosen.includes(d)){chosen.push(d);return}}});
   return chosen;
 }
-function planShayah(d,probe){
+function planShayah(d,probe){useShift('shayah',d);
   const evT=eventsOn(d),evY=eventsOn(add(d,-1)),notes=[],items=[],busy=[];
-  const wake=evY.length?600:450,sleep=evT.length?1530:1380,P='p:shayah:'+d+':';
-  if(evT.length)notes.push(['info','Work tonight — '+evT.map(e=>e.name).join(', ')+'. Bed around 1:30am.']);
-  if(evY.length)notes.push(['info','Late finish last night — sleep in till 10am.']);
+  const yEnd=shiftOf('shayah',add(d,-1)).e,wake=evY.length?Math.max(450,Math.min(720,yEnd+90+510-1440)):450,sleep=evT.length?ROSTER_END+90:1380,P='p:shayah:'+d+':';
+  if(evT.length)notes.push(['info','Work tonight — '+evT.map(e=>e.name).join(', ')+'. Shift '+fmt(ROSTER_START)+' – '+fmt(ROSTER_END)+', bed around '+fmt(sleep)+'.']);
+  if(evY.length)notes.push(['info','Late finish last night — sleep in till '+fmt(wake)+'.']);
   items.push({t:wake,title:'Wake up',sub:'',c:'var(--pink)'});
   const l=wake+60;items.push({t:l,title:'Laundry',sub:'Daily',c:'var(--blue)',k:P+'laundry'});busy.push([l,l+45]);
-  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:evT.map(e=>e.name).join(', '),sub:'Work · Afterpay Arena',c:'var(--violet)',k:rk(evT[0])});busy.push([ROSTER_START,ROSTER_END])}
-  {const dn=evT.length?1080:1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?' · on break':''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45]);
-   const ck=evT.length?pick(busy,[wake+30,wake+15,ROSTER_START-45],30,wake,ROSTER_START):dn-60;
+  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:evT.map(e=>e.name).join(', '),sub:'Work · Afterpay Arena · tap time to change',c:'var(--violet)',k:rk(evT[0]),shift:d});busy.push([ROSTER_START,ROSTER_END])}
+  {const early=evT.length&&ROSTER_START>=1050,dn=evT.length?(early?ROSTER_START-60:1080):1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?(early?' · before your shift':' · on break'):''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45]);
+   const ck=evT.length?pick(busy,[ROSTER_START-75,ROSTER_START-105,wake+30,wake+15,ROSTER_START-45],30,wake,ROSTER_START):dn-60;
    if(ck!=null){const len=evT.length?30:55;items.push({t:ck,end:ck+len,title:evT.length?'Prep & pack dinner':'Prep & cook dinner',sub:m[0]+(evT.length?' · to eat on your break':''),c:'var(--amber)',k:P+'cook'});busy.push([ck,ck+len])}}
   if(cleaningDays(monday(d)).includes(d)){const c=pick(busy,[wake+120,wake+90,780,840,600],120,wake,sleep-60);if(c!=null){items.push({t:c,end:c+120,title:'Clean the house',sub:'2× a week',c:'var(--amber)',k:P+'clean'});busy.push([c,c+120])}}
   const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,840,900,960,1020,1080],75,wake+30,sleep-90);if(probe)return g;
@@ -325,11 +332,11 @@ const PIMG={karim:{cover:'img/backhoe.jpg',hero:'img/db10.jpg',gym:'img/plates.j
 const NAME=()=>S.profile==='karim'?'Karim':'Shayah';
 function dd(s){const d=parse(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2)}
 function wkno(s){const d=parse(s),j=new Date(d.getFullYear(),0,1);return Math.ceil(((d-j)/864e5+j.getDay()+1)/7)}
-function itemHTML(i){return `<div class="it ${i.done?'done':''}"><div class="sp"><div class="k"><i style="background:${i.c}"></i>${esc(i.kick||'')}</div><div class="t">${esc(i.title)}</div>${i.sub?`<div class="s">${esc(i.sub)}</div>`:''}</div><button class="chk ${i.done?'on':''}" data-a="tick" data-k="${esc(i.k)}" aria-label="Done"></button></div>`}
+function itemHTML(i){return `<div class="it ${i.done?'done':''}"><div class="sp"><div class="k"><i style="background:${i.c}"></i>${esc(i.kick||'')}</div><div class="t">${esc(i.title)}</div>${i.sub?`<div class="s">${i.shift?`<button data-a="editshift" data-v="${i.shift}" style="text-decoration:underline;text-underline-offset:3px">${esc(i.sub)}</button>`:esc(i.sub)}</div>`:''}</div><button class="chk ${i.done?'on':''}" data-a="tick" data-k="${esc(i.k)}" aria-label="Done"></button></div>`}
 function bizItems(d){
   const o=[];
   if(S.profile==='karim')tasksOn(d).forEach(t=>o.push({k:'task:'+t.pid+':'+t.id,done:t.done,kick:t.type,title:t.addr,sub:t.note||'',c:t.type==='Demolition'?'var(--red)':'var(--amber)'}));
-  eventsOn(d).forEach(e=>o.push({k:rk(e),done:isDone(rk(e)),kick:S.profile==='karim'?'Roster · Security':'Work · Afterpay Arena',title:(S.profile==='karim'?'Roster — ':'')+e.name,sub:'12pm – 12am'+(e.dates.length>1?' · '+e.dates.length+' dates':''),c:'var(--violet)'}));
+  eventsOn(d).forEach(e=>o.push({k:rk(e),done:isDone(rk(e)),kick:S.profile==='karim'?'Roster · Security':'Work · Afterpay Arena',title:(S.profile==='karim'?'Roster — ':'')+e.name,sub:(o=>fmt(o.s)+' – '+fmt(o.e))(shiftOf(S.profile,d))+(e.dates.length>1?' · '+e.dates.length+' dates':''),c:'var(--violet)',shift:d}));
   return o;
 }
 function render(){
@@ -339,8 +346,13 @@ function render(){
   else if(V.screen==='training')h=trainingView();
   else if(V.screen==='dinner')h=dinnerView();
   else h=personalView();
+  if(V.shiftEdit){const o=shiftOf(S.profile,V.shiftEdit),ev=eventsOn(V.shiftEdit).map(e=>e.name).join(', ');
+    h+=`<div class="sheetbg" data-a="shiftclose"></div><div class="sheet"><div class="kick">Shift time · ${dname(V.shiftEdit)} ${nice(V.shiftEdit)}</div><div class="h1" style="font-size:30px">${esc(ev)}</div>
+    <div class="row" style="gap:16px"><div class="sp"><div class="lbl">Start</div><input type="time" id="shs" value="${hm(o.s)}"></div><div class="sp"><div class="lbl">Finish</div><input type="time" id="she" value="${hm(o.e)}"></div></div>
+    <div class="row" style="margin-top:18px"><button class="btn ghost sp" data-a="shiftreset">Reset to 3pm</button><button class="btn sp" data-a="shiftsave">Save</button></div>
+    <div class="dek" style="margin:12px 0 0">The day plan, sleep and dinner re-plan around the new time.</div></div>`}
   a.innerHTML='<div class="wrap fade">'+h+'</div>';
-  nav();window.scrollTo(0,0);
+  nav();if(!V.keepScroll)window.scrollTo(0,0);V.keepScroll=false;
 }
 const LOGO=(s=1)=>`<svg class="mark" viewBox="0 0 64 64" width="${44*s}" height="${44*s}" aria-hidden="true"><circle cx="32" cy="32" r="30.5" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width=".5" stroke-dasharray="1 2.2"/><text x="32" y="40" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="300" font-size="25" fill="currentColor">di</text></svg>`;
 function mast(mid){return `<div class="mast"><span class="brand">the daily issue</span><span>${mid}</span><span>${dd(today())}</span></div>`}
@@ -436,7 +448,7 @@ function personalView(){
   if(k)h+=V.padelForm?`<div class="form"><div class="lbl">Padel · ${dname(V.sel)} ${nice(V.sel)}</div><input type="time" id="ptime" value="18:00"><div class="row"><button class="btn ghost sp" data-a="padelsmart">✦ Best time</button><button class="btn sp" data-a="addpadel">Add</button></div></div>`:`<button class="btn ghost full" style="margin:4px 0 16px" data-a="padelform">+ Add padel</button>`;
   h+='<div class="tl">';
   p.items.forEach(i=>{const dn=i.k&&isDone(i.k);
-    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.kind?`<img class="thumb" src="${(i.kind==='pil'?PIL:GP[S.profile])[dayIdx(V.sel)%(i.kind==='pil'?PIL:GP[S.profile]).length]}" alt="" style="height:200px">`:i.title==='Padel'?`<img class="thumb" src="${PAD[dayIdx(V.sel)%PAD.length]}" alt="">`:i.c==='var(--violet)'?`<img class="thumb" src="img/dance.jpg" alt="" style="height:120px">`:i.title.startsWith('Dinner')?`<img class="thumb" src="${S.profile==='karim'?'img/fd_forks.jpg':(dayIdx(V.sel)%2?'img/fd_steak.jpg':'img/fd_forks.jpg')}" alt="" style="height:140px">`:i.title==='Prep & cook dinner'?`<img class="thumb" src="img/fd_pans.jpg" alt="" style="height:140px">`:i.title==='Prep & pack dinner'?`<img class="thumb" src="img/fd_dough.jpg" alt="" style="height:140px">`:i.kind2==='steps'?`<img class="thumb" src="${ST[dayIdx(V.sel)%ST.length]}" alt="" style="height:150px">`:i.title==='Grocery shop'?`<img class="thumb" src="${GR[dayIdx(V.sel)%GR.length]}" alt="" style="height:150px">`:i.title==='Laundry'?`<img class="thumb" src="${LD[dayIdx(V.sel)%LD.length]}" alt="">`:i.title==='Clean the house'?`<img class="thumb" src="${CL[dayIdx(V.sel)%CL.length]}" alt="">`:i.title.startsWith('Shisha')?`<img class="thumb sh" src="${SHI[+i.title.slice(-1)-1]}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
+    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${i.shift?`<button data-a="editshift" data-v="${i.shift}" style="text-decoration:underline;text-underline-offset:3px">${fmt(i.t)}</button>`:fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.kind?`<img class="thumb" src="${(i.kind==='pil'?PIL:GP[S.profile])[dayIdx(V.sel)%(i.kind==='pil'?PIL:GP[S.profile]).length]}" alt="" style="height:200px">`:i.title==='Padel'?`<img class="thumb" src="${PAD[dayIdx(V.sel)%PAD.length]}" alt="">`:i.c==='var(--violet)'?`<img class="thumb" src="img/dance.jpg" alt="" style="height:120px">`:i.title.startsWith('Dinner')?`<img class="thumb" src="${S.profile==='karim'?'img/fd_forks.jpg':(dayIdx(V.sel)%2?'img/fd_steak.jpg':'img/fd_forks.jpg')}" alt="" style="height:140px">`:i.title==='Prep & cook dinner'?`<img class="thumb" src="img/fd_pans.jpg" alt="" style="height:140px">`:i.title==='Prep & pack dinner'?`<img class="thumb" src="img/fd_dough.jpg" alt="" style="height:140px">`:i.kind2==='steps'?`<img class="thumb" src="${ST[dayIdx(V.sel)%ST.length]}" alt="" style="height:150px">`:i.title==='Grocery shop'?`<img class="thumb" src="${GR[dayIdx(V.sel)%GR.length]}" alt="" style="height:150px">`:i.title==='Laundry'?`<img class="thumb" src="${LD[dayIdx(V.sel)%LD.length]}" alt="">`:i.title==='Clean the house'?`<img class="thumb" src="${CL[dayIdx(V.sel)%CL.length]}" alt="">`:i.title.startsWith('Shisha')?`<img class="thumb sh" src="${SHI[+i.title.slice(-1)-1]}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
   return h+'</div>'+folio('02.1 / The day',pad(parse(V.sel).getDate()));
 }
 function trainingView(){
@@ -469,7 +481,7 @@ function nav(){
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;if(['editshift','shiftclose','shiftsave','shiftreset','tick','padelform','ptype'].includes(a))V.keepScroll=true;
   const P=S.properties.find(x=>x.id===V.prop);
   switch(a){
     case 'prof':S.profile=v;save();break;
@@ -491,6 +503,10 @@ document.addEventListener('click',e=>{
     case 'deltask':P.tasks=P.tasks.filter(t=>t.id!==v);save();break;
     case 'delprop':if(confirm('Delete this property and its tasks?')){S.properties=S.properties.filter(x=>x.id!==V.prop);V.prop=null;save()}break;
     case 'addev':{const n=$('ename').value.trim(),d=$('edate').value;if(!n||!d)return;S.extraEvents.push({id:'x'+uid(),name:n,dates:[d]});save();break}
+    case 'editshift':V.shiftEdit=v;break;
+    case 'shiftclose':V.shiftEdit=null;break;
+    case 'shiftreset':if(S.shifts)delete S.shifts[S.profile+'|'+V.shiftEdit];V.shiftEdit=null;save();break;
+    case 'shiftsave':{const t=x=>{const[a,b]=x.split(':').map(Number);return a*60+b};let s=t($('shs').value),e=t($('she').value);if(e<=s)e+=1440;S.shifts=S.shifts||{};S.shifts[S.profile+'|'+V.shiftEdit]={s,e};V.shiftEdit=null;save();break}
     case 'cover':$('coverIn').click();return;
     case 'coverreset':if(S.cover)delete S.cover[S.profile];save();break;
     case 'padelform':V.padelForm=true;break;
