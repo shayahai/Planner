@@ -115,6 +115,8 @@ input[type=date],input[type=time]{font-family:var(--mono);font-size:14px;min-hei
 .tl .ti.done .t{text-decoration:line-through;color:var(--dim)}
 .tl .ti.big{grid-template-columns:64px 1fr auto}
 .tl .ti .thumb{width:100%;height:150px;object-fit:cover;display:block;margin-top:10px}
+.tl .ti .thumb.sh{height:90px}
+.mini{display:block;width:100%;height:110px;object-fit:cover;margin-top:10px}
 .tl .ti .tools{display:flex;gap:8px;align-items:center}
 .note{font-family:var(--serif);font-style:italic;font-size:16px;line-height:1.35;padding:10px 0 10px 14px;border-left:2px solid var(--ink);margin-bottom:12px}
 .note.warn{border-color:var(--red);color:var(--red)}
@@ -248,7 +250,9 @@ const plan=d=>S.profile==='karim'?planKarim(d):planShayah(d);
 
 /* ---------- views (magazine) ---------- */
 const $=id=>document.getElementById(id);
-const PIMG={karim:{cover:'img/rack.jpg',hero:'img/db10.jpg',gym:'img/plates.jpg'},shayah:{cover:'img/plates.jpg',hero:'img/db8.jpg',gym:'img/rack.jpg'}};
+function heroImg(src,l,r,ht){return `<figure class="hero" style="height:${ht||300}px"><img src="${src}" alt="" style="object-position:${src.includes('backhoe')?'center 82%':'center'}"><figcaption class="ov"><span>${l}</span><span>${r||''}</span></figcaption></figure>`}
+const SHI=['img/coal1.jpg','img/coal2.jpg','img/coal3.jpg'];
+const PIMG={karim:{cover:'img/backhoe.jpg',hero:'img/db10.jpg',gym:'img/plates.jpg'},shayah:{cover:'img/plates.jpg',hero:'img/db8.jpg',gym:'img/rack.jpg'}};
 const NAME=()=>S.profile==='karim'?'Karim':'Shayah';
 function dd(s){const d=parse(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2)}
 function wkno(s){const d=parse(s),j=new Date(d.getFullYear(),0,1);return Math.ceil(((d-j)/864e5+j.getDay()+1)/7)}
@@ -278,7 +282,7 @@ function home(){
   <div class="title">${k?'Karim':'Shayah'}<br><em>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]}</em></div>
   <div class="tabs"><button class="${k?'on':''}" data-a="prof" data-v="karim">Karim</button><span class="mut">/</span><button class="${!k?'on':''}" data-a="prof" data-v="shayah">Shayah</button></div>
   <figure><div class="cover" style="aspect-ratio:4/5"><img src="${PIMG[S.profile].cover}" alt=""></div>
-  <figcaption class="cap"><span>02 / Personal</span><span>Up ${fmt(p.wake)} — Bed ${fmt(p.sleep)}</span></figcaption></figure>
+  <figcaption class="cap">${k?`<span>01 / Business</span><span>${tasks} on site · ${ev.size} rosters</span>`:`<span>02 / Personal</span><span>Up ${fmt(p.wake)} — Bed ${fmt(p.sleep)}</span>`}</figcaption></figure>
   <div class="toc">
     <div class="sec"><div class="no">01</div><div><div class="hd">Business</div></div>
       ${ln('01.1','This week',pad(k?tasks+ev.size:ev.size),'biz:week')}
@@ -298,7 +302,7 @@ function home(){
 function hdr(no,title,dek){return `${mast(no)}<button class="back" data-a="home">← Contents</button><div class="kick">${no}</div><div class="h1">${title}</div>${dek?`<div class="dek">${dek}</div>`:''}`}
 function weekView(){
   const w=V.week,end=add(w,6),k=S.profile==='karim';
-  let h=hdr('01 — Business',k?'Karim’s <em>week</em>':'Shayah’s <em>work</em>',nice(w)+' – '+nice(end));
+  let h=hdr('01 — Business',k?'Karim’s <em>week</em>':'Shayah’s <em>work</em>',nice(w)+' – '+nice(end));if(k)h=h.replace('<div class="kick">',heroImg('img/backhoe.jpg','On site','Week '+pad(wkno(w)),260)+'<div class="kick">');
   h+=`<div class="ctrl"><button class="arr" data-a="wk" data-v="-7">←</button><button data-a="tab" data-v="month">View full month</button><button class="arr" data-a="wk" data-v="7">→</button></div>`;
   for(let i=0;i<7;i++){const d=add(w,i),its=bizItems(d);
     h+=`<div class="day ${d===today()?'today':''}"><div><div class="dn">${pad(parse(d).getDate())}</div><div class="dw">${dname(d)}${d===today()?' · Today':''}</div></div><div>${its.length?its.map(itemHTML).join(''):'<div class="empty">Nothing booked.</div>'}</div></div>`}
@@ -306,7 +310,7 @@ function weekView(){
 }
 function monthView(){
   const [y,m]=V.month.split('-').map(Number),first=iso(new Date(y,m-1,1)),start=monday(first);
-  let h=hdr('01 — Business',MN[m-1]+' <em>'+y+'</em>','Tap a day to see what’s on.');
+  let h=hdr('01 — Business',MN[m-1]+' <em>'+y+'</em>','Tap a day to see what’s on.');if(S.profile==='karim')h=h.replace('<div class="kick">',heroImg('img/loader.jpg','The month',MN[m-1],220)+'<div class="kick">');
   h+=`<div class="ctrl"><button class="arr" data-a="mo" data-v="-1">←</button><button data-a="mo" data-v="0">Today</button><button class="arr" data-a="mo" data-v="1">→</button></div><div class="mgrid">`;
   DN.forEach(n=>h+=`<div class="h">${n.toUpperCase()}</div>`);
   for(let i=0;i<42;i++){const d=add(start,i),pd=parse(d);if(i>=35&&pd.getMonth()!==m-1)break;
@@ -317,7 +321,7 @@ function monthView(){
   return h+folio('01.2 / Month',pad(m));
 }
 function propsView(){
-  let h=hdr('01 — Business','The <em>properties</em>',S.properties.length+' address'+(S.properties.length==1?'':'es')+' on the books.');
+  let h=hdr('01 — Business','The <em>properties</em>',S.properties.length+' address'+(S.properties.length==1?'':'es')+' on the books.');h=h.replace('<div class="kick">',heroImg('img/buckets.jpg','Sites',S.properties.length+' on the books',260)+'<div class="kick">');
   h+=`<div class="form"><input id="addr" placeholder="Add an address…"><button class="btn full" data-a="addprop">Add property</button></div><div class="list">`;
   if(!S.properties.length)h+='<div class="empty">No properties yet.</div>';
   S.properties.forEach((p,i)=>{const open=p.tasks.filter(t=>!t.done).sort((a,b)=>a.date<b.date?-1:1),nx=open.find(t=>t.date>=today());
@@ -326,12 +330,12 @@ function propsView(){
 }
 function propView(){
   const p=S.properties.find(x=>x.id===V.prop);if(!p){V.prop=null;return propsView()}
-  let h=`${mast('01.3 — Property')}<button class="back" data-a="back">← Properties</button><div class="kick">Site file</div><div class="h1" style="font-size:36px">${esc(p.address)}</div><div class="dek">What’s happening, and when.</div>`;
+  let h=`${mast('01.3 — Property')}<button class="back" data-a="back">← Properties</button>${heroImg('img/tools.jpg','Site file',p.tasks.filter(t=>!t.done).length+' open',240)}<div class="kick">Site file</div><div class="h1" style="font-size:36px">${esc(p.address)}</div><div class="dek">What’s happening, and when.</div>`;
   h+=`<div class="form"><div class="lbl">Type</div><div class="chips">${['PC Items','Demolition','Other'].map(t=>`<button class="chip ${V.ptype===t?'on':''}" data-a="ptype" data-v="${t}">${t}</button>`).join('')}</div>
   <div class="lbl">Day</div><input type="date" id="tdate" value="${V.sel}"><input id="tnote" placeholder="Details — vanity, tapware, strip-out…"><button class="btn full" data-a="addtask">Add to calendar</button></div>`;
   const ts=[...p.tasks].sort((a,b)=>a.date<b.date?-1:1);const by={};ts.forEach(t=>(by[t.date]=by[t.date]||[]).push(t));
   if(!ts.length)h+='<div class="empty">No tasks yet.</div>';
-  Object.keys(by).forEach(d=>{h+=`<div class="day"><div><div class="dn">${pad(parse(d).getDate())}</div><div class="dw">${dname(d)} · ${MN[parse(d).getMonth()].slice(0,3)}</div></div><div>`+by[d].map(t=>`<div class="it ${t.done?'done':''}"><div class="sp"><div class="k"><i style="background:${t.type==='Demolition'?'var(--red)':'var(--amber)'}"></i>${esc(t.type)}</div><div class="t">${esc(t.note||t.type)}</div></div><button class="del" data-a="deltask" data-v="${t.id}">×</button><button class="chk ${t.done?'on':''}" data-a="tick" data-k="task:${p.id}:${t.id}"></button></div>`).join('')+'</div></div>'});
+  Object.keys(by).forEach(d=>{h+=`<div class="day"><div><div class="dn">${pad(parse(d).getDate())}</div><div class="dw">${dname(d)} · ${MN[parse(d).getMonth()].slice(0,3)}</div></div><div>`+by[d].map(t=>`<div class="it ${t.done?'done':''}"><div class="sp"><div class="k"><i style="background:${t.type==='Demolition'?'var(--red)':'var(--amber)'}"></i>${esc(t.type)}</div><div class="t">${esc(t.note||t.type)}</div>${t.type==='PC Items'?'<img class="mini" src="img/trowel.jpg" alt="">':t.type==='Demolition'?'<img class="mini" src="img/loader.jpg" alt="">':''}</div><button class="del" data-a="deltask" data-v="${t.id}">×</button><button class="chk ${t.done?'on':''}" data-a="tick" data-k="task:${p.id}:${t.id}"></button></div>`).join('')+'</div></div>'});
   return h+`<div style="height:20px"></div><button class="btn ghost full" style="color:var(--red);border-color:var(--red)" data-a="delprop">Delete property</button>`;
 }
 function eventsView(){
@@ -356,7 +360,7 @@ function personalView(){
   if(k)h+=V.padelForm?`<div class="form"><div class="lbl">Padel · ${dname(V.sel)} ${nice(V.sel)}</div><input type="time" id="ptime" value="18:00"><div class="row"><button class="btn ghost sp" data-a="padelsmart">✦ Best time</button><button class="btn sp" data-a="addpadel">Add</button></div></div>`:`<button class="btn ghost full" style="margin:4px 0 16px" data-a="padelform">+ Add padel</button>`;
   h+='<div class="tl">';
   p.items.forEach(i=>{const dn=i.k&&isDone(i.k);
-    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.title==='Gym'?`<img class="thumb" src="${PIMG[S.profile].gym}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
+    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.title==='Gym'?`<img class="thumb" src="${PIMG[S.profile].gym}" alt="">`:i.title.startsWith('Shisha')?`<img class="thumb sh" src="${SHI[+i.title.slice(-1)-1]}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
   return h+'</div>'+folio('02.1 / The day',pad(parse(V.sel).getDate()));
 }
 function nav(){
