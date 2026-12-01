@@ -254,7 +254,7 @@ function planKarim(d,probe){useShift('karim',d);
   const P='p:karim:'+d+':';
   items.push({t:wake,title:'Wake up',sub:demo?'Demolition day':'',c:'var(--amber)'});
   if(work){const s=420,e=930;items.push({t:s,end:e,title:'On site',sub:tasks.map(t=>t.type+' · '+t.addr).join('\n'),c:'var(--amber)'});busy.push([s,e])}
-  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:'Event — '+evT.map(e=>e.name).join(', '),sub:'Security shift · Afterpay Arena · tap time to change',c:'var(--violet)',k:sk(evT[0],d),shift:d});busy.push([ROSTER_START,ROSTER_END+30])}
+  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:'Event day — '+evT.map(e=>e.name).join(', '),sub:'Security shift · Afterpay Arena · tap time to change',c:'var(--violet)',k:sk(evT[0],d),shift:d});busy.push([ROSTER_START,ROSTER_END+30])}
   S.padel.filter(p=>p.date===d).forEach(p=>{items.push({t:p.start,end:p.start+90,title:'Padel',sub:'90 min',c:'var(--blue)',k:'padel:'+p.id,del:p.id});busy.push([p.start,p.start+90])});
   if(evT.length&&work)notes.push(['warn','Site work and event shift overlap today.']);
   const dinner=free(busy,1110,1155)?1110:1215;
@@ -286,7 +286,7 @@ function planShayah(d,probe){useShift('shayah',d);
   items.push({t:wake,title:'Wake up',sub:'',c:'var(--pink)'});
   const l=wake+60;items.push({t:l,title:'Laundry',sub:'Daily',c:'var(--blue)',k:P+'laundry'});busy.push([l,l+45]);
   adminFor('shayah',d).forEach(([id,t,s])=>{const a=pick(busy,[l+60,l+90,600,660,720,780,840,900,960,1020],45,wake+30,evT.length?ROSTER_START:sleep-60);if(a!=null){items.push({t:a,end:a+45,title:t,sub:s,c:'var(--amber)',k:'adm:shayah:'+id+':'+d});busy.push([a,a+45])}});
-  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:evT.map(e=>e.name).join(', '),sub:'Work · Afterpay Arena · tap time to change',c:'var(--violet)',k:rk(evT[0]),shift:d});busy.push([ROSTER_START,ROSTER_END])}
+  if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:'Event day — '+evT.map(e=>e.name).join(', '),sub:'Work · Afterpay Arena · tap time to change',c:'var(--violet)',k:rk(evT[0]),shift:d});busy.push([ROSTER_START,ROSTER_END])}
   if(!evT.length){const early=evT.length&&ROSTER_START>=1050,dn=evT.length?(early?ROSTER_START-60:1080):1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?(early?' · before your shift':' · on break'):''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45]);
    const ck=evT.length?pick(busy,[ROSTER_START-75,ROSTER_START-105,wake+30,wake+15,ROSTER_START-45],30,wake,ROSTER_START):dn-60;
    if(ck!=null){const len=evT.length?30:55;items.push({t:ck,end:ck+len,title:evT.length?'Prep & pack dinner':'Prep & cook dinner',sub:m[0]+(evT.length?' · to eat on your break':''),c:'var(--amber)',k:P+'cook'});busy.push([ck,ck+len])}}
@@ -345,7 +345,7 @@ function bizItems(d){
   const o=[];
   if(S.profile==='karim')tasksOn(d).forEach(t=>o.push({k:'task:'+t.pid+':'+t.id,done:t.done,kick:t.type,title:t.addr,sub:t.note||'',c:t.type==='Demolition'?'var(--red)':'var(--amber)'}));
   adminFor(S.profile,d).forEach(([id,t,s])=>{const kk='adm:'+S.profile+':'+id+':'+d;o.push({k:kk,done:isDone(kk),kick:'Admin',title:t,sub:s,c:'var(--amber)'})});
-  eventsOn(d).forEach(e=>{const kk=S.profile==='karim'?sk(e,d):rk(e);o.push({k:kk,done:isDone(kk),kick:S.profile==='karim'?'Event · security shift':'Work · Afterpay Arena',title:(S.profile==='karim'?'Event — ':'')+e.name,sub:(o=>fmt(o.s)+' – '+fmt(o.e))(shiftOf(S.profile,d))+(e.dates.length>1?' · '+e.dates.length+' dates':''),c:'var(--violet)',shift:d})});
+  eventsOn(d).forEach(e=>{const kk=S.profile==='karim'?sk(e,d):rk(e);o.push({k:kk,done:isDone(kk),kick:S.profile==='karim'?'Event · security shift':'Work · Afterpay Arena',title:'Event day — '+e.name,sub:(o=>fmt(o.s)+' – '+fmt(o.e))(shiftOf(S.profile,d))+(e.dates.length>1?' · '+e.dates.length+' dates':''),c:'var(--violet)',shift:d})});
   return o;
 }
 function render(){
@@ -443,7 +443,7 @@ function eventsView(){
   const list=events().filter(e=>f==='all'||(f==='done'?isDone(rk(e)):!isDone(rk(e))&&e.dates[e.dates.length-1]>=today())).sort((a,b)=>a.dates[0]<b.dates[0]?-1:1);
   if(!list.length)h+='<div class="empty">Nothing here.</div>';
   list.forEach(e=>{const dts=e.dates.length>3?nice(e.dates[0])+' – '+nice(e.dates[e.dates.length-1])+' · '+e.dates.length+' dates':e.dates.map(nice).join(', ');const dn=isDone(rk(e));
-    h+=`<div class="li"><span class="n">${dd(e.dates[0]).slice(0,5)}</span><span style="${dn?'text-decoration:line-through;color:var(--dim)':''}"><div class="a">${k?'Roster — ':''}${esc(e.name)}</div><div class="m">${dts}</div></span><button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(rk(e))}"></button></div>`});
+    h+=`<div class="li"><span class="n">${dd(e.dates[0]).slice(0,5)}</span><span style="${dn?'text-decoration:line-through;color:var(--dim)':''}"><div class="a">${k?'Roster — ':'Event day — '}${esc(e.name)}</div><div class="m">${dts}</div></span><button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(rk(e))}"></button></div>`});
   h+=`</div><div class="kick" style="margin-top:30px">Add an event</div><div class="form" style="margin-top:6px"><input id="ename" placeholder="Event name"><input type="date" id="edate" value="${today()}"><button class="btn full" data-a="addev">Add event</button></div>`;
   return h+folio(k?'01.4 / Security':'01.3 / Events','04');
 }
