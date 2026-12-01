@@ -284,8 +284,8 @@ function planShayah(d,probe){
   if(si&&si.kind==='gym'){const wp=weekPlan('shayah',monday(d)),gd=Object.keys(wp).filter(x=>wp[x].kind==='gym').sort(),sd=[gd[0],gd[2]||gd[1]];
     if(sd.includes(d)){const s=si.end+15;if(s+45<=sleep&&free(busy,s,s+45)){const nx=sd.find(x=>x>d)||add(monday(d),7);let ml=[],x=d;while(x<nx&&ml.length<5){ml.push(mealFor(x)[0]);x=add(x,1)}
       items.push({t:s,end:s+45,title:'Grocery shop',sub:'Straight after gym · for: '+ml.join(', '),c:'var(--amber)',k:P+'shop'});busy.push([s,s+45])}}}
-  {const ev=evT.length,len=ev?30:60,st=pick(busy,ev?[wake+30,wake+45,wake+60,wake+90,660,690,780,840,wake]:[1200,1230,960,wake+30,840,900,1020],len,wake,ev?ROSTER_START:sleep-30);
-   if(st!=null){items.push({t:st,end:st+len,title:'10,000 steps',sub:ev?'Top-up walk — the shift covers the rest':'Walk or incline treadmill · hit 10k for the day',c:'var(--blue)',k:P+'steps',kind2:'steps'});busy.push([st,st+len])}
+  {const ev=evT.length,len=ev?30:60,st=pick(busy,ev?[wake+30,wake+45,wake+60,wake+90,660,690,780,840,wake]:[wake+30,wake+60,600,660,720,780,840,900,960],len,wake,ev?ROSTER_START:1020);
+   if(st!=null){items.push({t:st,end:st+len,title:'10,000 steps',sub:ev?'Top-up walk — the shift covers the rest':'Walk around the block or incline treadmill · done before 5pm',c:'var(--blue)',k:P+'steps',kind2:'steps'});busy.push([st,st+len])}
    else notes.push(['info','Busy day — fit your 10,000 steps in on the go.'])}
   items.push({t:sleep,title:'Sleep',sub:'',c:'var(--mut)'});
   items.sort((a,b)=>a.t-b.t);return{items,notes,busy,wake,sleep};
