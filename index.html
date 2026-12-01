@@ -205,17 +205,17 @@ function pick(busy,cands,len,min,max){for(const c of cands){if(c>=min&&c+len<=ma
 /* ---------- training splits ---------- */
 const SPLIT={
  karim:{gym:[
-  ['Push','Chest · shoulders · triceps',['Bench press 4×6–8','Incline DB press 3×8–10','Seated DB shoulder press 3×8–10','Lateral raises 3×12–15','Rope pushdown 3×10–12']],
-  ['Pull','Back · biceps',['Deadlift 3×5','Lat pulldown 3×8–10','Seated cable row 3×8–10','Face pulls 3×12–15','DB curls 3×10–12']],
-  ['Legs','Quads · hamstrings · calves',['Back squat 4×6–8','Romanian deadlift 3×8','Leg press 3×10','Walking lunges 3×10 each','Calf raises 4×12–15']],
-  ['Upper','Strength + arms',['Weighted pull-ups 3×6–8','Incline bench 3×8','Chest-supported row 3×10','Arnold press 3×10','Curl / pushdown superset 3×12']]],pil:[]},
+  ['Push','Chest · shoulders · triceps',['Bench press 4×6–8','Incline DB press 3×8–10','Seated DB shoulder press 3×8–10','Lateral raises 3×12–15','Rope pushdown 3×10–12'],'img/km_press.jpg'],
+  ['Pull','Back · biceps',['Deadlift 3×5','Lat pulldown 3×8–10','Seated cable row 3×8–10','Face pulls 3×12–15','DB curls 3×10–12'],'img/km_back.jpg'],
+  ['Legs','Quads · hamstrings · calves',['Back squat 4×6–8','Romanian deadlift 3×8','Leg press 3×10','Walking lunges 3×10 each','Calf raises 4×12–15'],'img/km_bar.jpg'],
+  ['Upper','Strength + arms',['Weighted pull-ups 3×6–8','Incline bench 3×8','Chest-supported row 3×10','Arnold press 3×10','Curl / pushdown superset 3×12'],'img/km_pull.jpg']],pil:[]},
  shayah:{gym:[
-  ['Glutes & hamstrings','Lower A',['Hip thrust 4×8–10','Romanian deadlift 3×8–10','Bulgarian split squat 3×10 each','Cable kickbacks 3×12–15','Hamstring curl 3×12']],
-  ['Upper body','Back · shoulders · arms',['Lat pulldown 3×10','Seated row 3×10','DB shoulder press 3×10','Lateral raises 3×15','Tricep pushdown 3×12']],
-  ['Quads & glutes','Lower B',['Squat 4×8','Leg press 3×10–12','Walking lunges 3×12 each','Leg extension 3×15','Hip abductor 3×15']],
-  ['Upper & core','Upper B',['Assisted pull-ups 3×8','DB bench press 3×10','Single-arm row 3×10 each','Face pulls 3×15','Plank + dead bugs 3 rounds']]],
-  pil:[['Reformer · full body','50 min class',['Footwork & bridging','Long box series','Standing lunges','Arms in straps','Stretch & release']],
-       ['Reformer · core & sculpt','50 min class',['Hundred & coordination','Abs series on the box','Side splits','Glute series','Mermaid stretch']]]}
+  ['Glutes & hamstrings','Lower A',['Hip thrust 4×8–10','Romanian deadlift 3×8–10','Bulgarian split squat 3×10 each','Cable kickbacks 3×12–15','Hamstring curl 3×12'],'img/sf_back.jpg'],
+  ['Upper body','Back · shoulders · arms',['Lat pulldown 3×10','Seated row 3×10','DB shoulder press 3×10','Lateral raises 3×15','Tricep pushdown 3×12'],'img/sf_arm.jpg'],
+  ['Quads & glutes','Lower B',['Squat 4×8','Leg press 3×10–12','Walking lunges 3×12 each','Leg extension 3×15','Hip abductor 3×15'],'img/sf_kb2.jpg'],
+  ['Upper & core','Upper B',['Assisted pull-ups 3×8','DB bench press 3×10','Single-arm row 3×10 each','Face pulls 3×15','Plank + dead bugs 3 rounds'],'img/sf_abs.jpg']],
+  pil:[['Reformer · full body','50 min class',['Footwork & bridging','Long box series','Standing lunges','Arms in straps','Stretch & release'],'img/pil3.jpg'],
+       ['Reformer · core & sculpt','50 min class',['Hundred & coordination','Abs series on the box','Side splits','Glute series','Mermaid stretch'],'img/pil4.jpg']]}
 };
 const WP={};
 function weekPlan(who,ws){
@@ -228,7 +228,7 @@ function weekPlan(who,ws){
   return WP[key]=out;
 }
 function sessionItem(who,d,g,P){const a=weekPlan(who,monday(d))[d];if(!a)return null;const pil=a.kind==='pil',len=pil?50:75;
-  return {t:g,end:g+len,title:(pil?'Pilates':'Gym')+' — '+a.s[0],sub:a.s[1]+'\n'+a.s[2].join('\n'),c:'var(--teal)',k:P+(pil?'pilates':'gym'),ai:1,kind:pil?'pil':'gym'}}
+  return {t:g,end:g+len,title:(pil?'Pilates':'Gym')+' — '+a.s[0],sub:a.s[1]+'\n'+a.s[2].join('\n'),c:'var(--teal)',k:P+(pil?'pilates':'gym'),ai:1,kind:pil?'pil':'gym',img:a.s[3]}}
 function planKarim(d,probe){
   const tasks=tasksOn(d),work=tasks.length>0,demo=tasks.some(t=>t.type==='Demolition');
   const evT=eventsOn(d),evY=eventsOn(add(d,-1));
@@ -278,7 +278,7 @@ function planShayah(d,probe){
    const ck=evT.length?pick(busy,[wake+30,wake+15,ROSTER_START-45],30,wake,ROSTER_START):dn-60;
    if(ck!=null){const len=evT.length?30:55;items.push({t:ck,end:ck+len,title:evT.length?'Prep & pack dinner':'Prep & cook dinner',sub:m[0]+(evT.length?' · to eat on your break':''),c:'var(--amber)',k:P+'cook'});busy.push([ck,ck+len])}}
   if(cleaningDays(monday(d)).includes(d)){const c=pick(busy,[wake+120,wake+90,780,840,600],120,wake,sleep-60);if(c!=null){items.push({t:c,end:c+120,title:'Clean the house',sub:'2× a week',c:'var(--amber)',k:P+'clean'});busy.push([c,c+120])}}
-  const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,1020,1080],75,wake+30,sleep-90);if(probe)return g;
+  const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,840,900,960,1020,1080],75,wake+30,sleep-90);if(probe)return g;
   const si=g!=null&&sessionItem('shayah',d,g,P);
   if(si)items.push(si);else notes.push(['info','Rest day — no training scheduled.']);
   if(si&&si.kind==='gym'){const wp=weekPlan('shayah',monday(d)),gd=Object.keys(wp).filter(x=>wp[x].kind==='gym').sort(),sd=[gd[0],gd[2]||gd[1]];
@@ -292,6 +292,7 @@ const plan=d=>S.profile==='karim'?planKarim(d):planShayah(d);
 /* ---------- views (magazine) ---------- */
 const $=id=>document.getElementById(id);
 function heroImg(src,l,r,ht){return `<figure class="hero" style="height:${ht||300}px"><img src="${src}" alt="" style="object-position:${src.includes('backhoe')?'center 82%':'center'}"><figcaption class="ov"><span>${l}</span><span>${r||''}</span></figcaption></figure>`}
+const PAD=['img/pd_racket.jpg','img/pd_tube.jpg','img/pd_hands.jpg','img/pd_hub.jpg','img/pd_swing.jpg'];
 const PIL=['img/pil1.jpg','img/pil2.jpg','img/pil3.jpg','img/pil4.jpg'];
 const SHI=['img/coal1.jpg','img/coal2.jpg','img/coal3.jpg'];
 const LD=['img/ld1.jpg','img/ld2.jpg','img/ld3.jpg','img/ld4.jpg'],CL=['img/cl1.jpg','img/cl2.jpg','img/cl3.jpg','img/cl4.jpg','img/cl5.jpg'];
@@ -428,18 +429,19 @@ function personalView(){
   if(k)h+=V.padelForm?`<div class="form"><div class="lbl">Padel · ${dname(V.sel)} ${nice(V.sel)}</div><input type="time" id="ptime" value="18:00"><div class="row"><button class="btn ghost sp" data-a="padelsmart">✦ Best time</button><button class="btn sp" data-a="addpadel">Add</button></div></div>`:`<button class="btn ghost full" style="margin:4px 0 16px" data-a="padelform">+ Add padel</button>`;
   h+='<div class="tl">';
   p.items.forEach(i=>{const dn=i.k&&isDone(i.k);
-    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.kind==='gym'?`<img class="thumb" src="${PIMG[S.profile].gym}" alt="">`:i.kind==='pil'?`<img class="thumb" src="${PIL[dayIdx(V.sel)%PIL.length]}" alt="">`:i.c==='var(--violet)'?`<img class="thumb" src="img/dance.jpg" alt="" style="height:120px">`:i.title==='Laundry'?`<img class="thumb" src="${LD[dayIdx(V.sel)%LD.length]}" alt="">`:i.title==='Clean the house'?`<img class="thumb" src="${CL[dayIdx(V.sel)%CL.length]}" alt="">`:i.title.startsWith('Shisha')?`<img class="thumb sh" src="${SHI[+i.title.slice(-1)-1]}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
+    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.img?`<img class="thumb" src="${i.img}" alt="" style="height:200px">`:i.title==='Padel'?`<img class="thumb" src="${PAD[dayIdx(V.sel)%PAD.length]}" alt="">`:i.c==='var(--violet)'?`<img class="thumb" src="img/dance.jpg" alt="" style="height:120px">`:i.title==='Laundry'?`<img class="thumb" src="${LD[dayIdx(V.sel)%LD.length]}" alt="">`:i.title==='Clean the house'?`<img class="thumb" src="${CL[dayIdx(V.sel)%CL.length]}" alt="">`:i.title.startsWith('Shisha')?`<img class="thumb sh" src="${SHI[+i.title.slice(-1)-1]}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
   return h+'</div>'+folio('02.1 / The day',pad(parse(V.sel).getDate()));
 }
 function trainingView(){
   const k=S.profile==='karim',who=S.profile,w=monday(V.sel),wp=weekPlan(who,w);
-  let h=`${mast('02.4 — Training')}<button class="back" data-a="home">← Contents</button>${heroImg(k?'img/rack.jpg':'img/pil2.jpg','Training split',k?'4 × gym':'4 × gym · 2 × pilates',280)}
+  let h=`${mast('02.4 — Training')}<button class="back" data-a="home">← Contents</button>${heroImg(k?'img/km_cap.jpg':'img/sf_run.jpg','Training split',k?'4 × gym':'4 × gym · 2 × pilates',280)}
   <div class="kick">02.4 — Training</div><div class="h1">The <em>split</em></div><div class="dek">${k?'Four lifting days a week — push, pull, legs, upper.':'Four lifting days and two reformer pilates classes a week.'} Days are placed around work automatically.</div>`;
   h+=`<div class="ctrl"><button class="arr" data-a="pw" data-v="-7">←</button><span>Week of ${nice(w)}</span><button class="arr" data-a="pw" data-v="7">→</button></div><div class="list">`;
   for(let i=0;i<7;i++){const d=add(w,i),a=wp[d];h+=`<div class="li"><span class="n">${dname(d).toUpperCase()}</span><span><div class="a">${a?(a.kind==='pil'?'Pilates — ':'Gym — ')+a.s[0]:'<span class="mut"><em>Rest</em></span>'}</div><div class="m">${nice(d)}${a?' · '+a.s[1]:''}</div></span><span></span></div>`}
   h+='</div>';
-  const sec=(title,arr)=>`<div class="kick" style="margin-top:30px">${title}</div>`+arr.map((s,j)=>`<div class="day"><div><div class="dn">${pad(j+1)}</div><div class="dw">Day</div></div><div><div class="it"><div class="sp"><div class="k"><i style="background:var(--teal)"></i>${esc(s[1])}</div><div class="t">${esc(s[0])}</div><div class="s" style="white-space:pre-line;line-height:1.7">${s[2].map(esc).join('\n')}</div></div></div></div></div>`).join('');
+  const sec=(title,arr)=>`<div class="kick" style="margin-top:30px">${title}</div>`+arr.map((s,j)=>`<div class="day"><div><div class="dn">${pad(j+1)}</div><div class="dw">Day</div></div><div><div class="it"><div class="sp"><div class="k"><i style="background:var(--teal)"></i>${esc(s[1])}</div><div class="t">${esc(s[0])}</div><div class="s" style="white-space:pre-line;line-height:1.7">${s[2].map(esc).join('\n')}</div>${s[3]?`<img class="mini" style="height:180px" src="${s[3]}" alt="">`:''}</div></div></div></div>`).join('');
   h+=sec('Weights',SPLIT[who].gym);if(SPLIT[who].pil.length)h+=sec('Pilates',SPLIT[who].pil);
+  if(k)h+=`<div class="kick" style="margin-top:30px">Padel</div><div class="dek" style="margin-top:8px">Add padel from your day plan — ✦ Best time finds a free 90-minute window around work and gym.</div>${heroImg('img/pd_racket.jpg','Padel','Karim only',300)}`;
   return h+folio('02.4 / Training',pad(wkno(w)));
 }
 function dinnerView(){
