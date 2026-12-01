@@ -574,7 +574,8 @@ if(!sessionStorage.getItem('planner-ok'))showLock();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sessionStorage.removeItem('planner-ok');showLock()}});
 $('coverIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.cover=S.cover||{};S.cover[S.profile]=c.toDataURL('image/jpeg',.8);try{save()}catch(err){alert('Photo too large to save.');delete S.cover[S.profile]}e.target.value='';render()};im.src=r.result};r.readAsDataURL(f)});
 render();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded){reloaded=true;location.reload()}})}
 </script>
 </body>
 </html>
