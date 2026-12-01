@@ -107,9 +107,16 @@ input[type=date],input[type=time]{color-scheme:dark}
 .tip{margin-top:22px;font-size:13px;color:var(--mut);text-align:center}
 .fade{animation:f .25s ease}
 @keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
+.lock .dotsrow{display:flex;gap:14px;height:16px}.lock .dotsrow i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--mut)}.lock .dotsrow i.f{background:var(--tx);border-color:var(--tx)}
+.lock .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;margin-top:10px}
+.lock .pad button{height:76px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:26px;font-weight:500}
+.lock .err{color:var(--red);font-size:14px;height:18px}
+.shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 </style>
 </head>
 <body>
+<div id="lock" class="lock" style="display:none"></div>
 <div id="app"></div>
 <nav class="nav" id="nav"></nav>
 <script>
@@ -369,6 +376,22 @@ document.addEventListener('click',e=>{
   }
   render();
 });
+
+/* ---------- passcode lock ---------- */
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('planner:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const L={pin:'',first:null};
+function lockUI(msg){const saved=localStorage.getItem('planner-pin');const t=!saved?(L.first?'Confirm your passcode':'Create a 4-digit passcode'):'Enter passcode';
+  $('lock').innerHTML=`<div style="font-size:22px;font-weight:700">${t}</div><div class="dotsrow" id="ld">${[0,1,2,3].map(i=>`<i class="${i<L.pin.length?'f':''}"></i>`).join('')}</div><div class="err">${msg||''}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-pin="${k}">${k}</button>`).join('')}</div>`}
+function showLock(){$('lock').style.display='flex';L.pin='';L.first=null;lockUI()}
+$('lock').addEventListener('click',async e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.stopPropagation();const k=b.dataset.pin;
+  if(k==='⌫')L.pin=L.pin.slice(0,-1);else if(L.pin.length<4)L.pin+=k;lockUI();if(L.pin.length<4)return;
+  const saved=localStorage.getItem('planner-pin'),hv=await sha(L.pin);let err='';
+  if(!saved){if(!L.first){L.first=hv;L.pin='';return lockUI()}if(L.first===hv){localStorage.setItem('planner-pin',hv);return unlock()}err="Didn't match — try again";L.first=null}
+  else if(saved===hv)return unlock();else err='Wrong passcode';
+  L.pin='';lockUI(err);$('ld').classList.add('shake');if(navigator.vibrate)navigator.vibrate(60)});
+function unlock(){sessionStorage.setItem('planner-ok','1');$('lock').style.display='none'}
+if(!sessionStorage.getItem('planner-ok'))showLock();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sessionStorage.removeItem('planner-ok');showLock()}});
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
