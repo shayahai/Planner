@@ -34,6 +34,10 @@ button{background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
 .mut{color:var(--mut)}.sp{flex:1}.row{display:flex;align-items:center;gap:10px}
 .mast{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid var(--ink)}
 .mast .brand{text-transform:none;font-family:var(--serif);font-style:italic;font-size:14px;letter-spacing:0;line-height:1}
+.logo{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--ink)}
+.logo .wm{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.03em;line-height:1;margin-bottom:5px}
+.cvbtn{position:absolute;right:10px;bottom:10px;background:rgba(242,240,235,.85);backdrop-filter:blur(6px);padding:7px 10px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.cvbtn.l{right:auto;left:10px}
 .title{font-family:var(--serif);font-weight:300;font-size:64px;line-height:.95;letter-spacing:-.035em;margin:26px 0 6px}
 .title em{font-style:italic;font-weight:300}
 .tabs{display:flex;gap:16px;align-items:baseline;margin:14px 0 22px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
@@ -139,6 +143,7 @@ input[type=date],input[type=time]{font-family:var(--mono);font-size:14px;min-hei
 <body>
 <div id="lock" class="lock" style="display:none"></div>
 <div id="app"></div>
+<input type="file" id="coverIn" accept="image/*" style="display:none">
 <nav class="nav" id="nav"></nav>
 <script>
 /* ---------- Afterpay Arena events (afterpayarena.com.au/event-calendar, pulled 1 Dec 2026) ---------- */
@@ -196,7 +201,35 @@ function isDone(k){return !!S.done[k]}
 function free(busy,s,e){return busy.every(b=>e<=b[0]||s>=b[1])}
 function pick(busy,cands,len,min,max){for(const c of cands){if(c>=min&&c+len<=max&&free(busy,c,c+len))return c}return null}
 
-function planKarim(d){
+
+/* ---------- training splits ---------- */
+const SPLIT={
+ karim:{gym:[
+  ['Push','Chest · shoulders · triceps',['Bench press 4×6–8','Incline DB press 3×8–10','Seated DB shoulder press 3×8–10','Lateral raises 3×12–15','Rope pushdown 3×10–12']],
+  ['Pull','Back · biceps',['Deadlift 3×5','Lat pulldown 3×8–10','Seated cable row 3×8–10','Face pulls 3×12–15','DB curls 3×10–12']],
+  ['Legs','Quads · hamstrings · calves',['Back squat 4×6–8','Romanian deadlift 3×8','Leg press 3×10','Walking lunges 3×10 each','Calf raises 4×12–15']],
+  ['Upper','Strength + arms',['Weighted pull-ups 3×6–8','Incline bench 3×8','Chest-supported row 3×10','Arnold press 3×10','Curl / pushdown superset 3×12']]],pil:[]},
+ shayah:{gym:[
+  ['Glutes & hamstrings','Lower A',['Hip thrust 4×8–10','Romanian deadlift 3×8–10','Bulgarian split squat 3×10 each','Cable kickbacks 3×12–15','Hamstring curl 3×12']],
+  ['Upper body','Back · shoulders · arms',['Lat pulldown 3×10','Seated row 3×10','DB shoulder press 3×10','Lateral raises 3×15','Tricep pushdown 3×12']],
+  ['Quads & glutes','Lower B',['Squat 4×8','Leg press 3×10–12','Walking lunges 3×12 each','Leg extension 3×15','Hip abductor 3×15']],
+  ['Upper & core','Upper B',['Assisted pull-ups 3×8','DB bench press 3×10','Single-arm row 3×10 each','Face pulls 3×15','Plank + dead bugs 3 rounds']]],
+  pil:[['Reformer · full body','50 min class',['Footwork & bridging','Long box series','Standing lunges','Arms in straps','Stretch & release']],
+       ['Reformer · core & sculpt','50 min class',['Hundred & coordination','Abs series on the box','Side splits','Glute series','Mermaid stretch']]]}
+};
+const WP={};
+function weekPlan(who,ws){
+  const key=who+ws+JSON.stringify(S.properties.map(p=>p.tasks.map(t=>t.date+t.type)))+S.padel.length;if(WP[key])return WP[key];
+  const ds=[...Array(7)].map((_,i)=>add(ws,i)),fit=ds.map(d=>(who==='karim'?planKarim(d,1):planShayah(d,1))!=null);
+  const out={},take=(order,n,kind)=>{let c=0;for(const i of order){if(c>=n)break;if(fit[i]&&!out[ds[i]]){out[ds[i]]=kind;c++}}};
+  if(who==='karim')take([0,1,3,4,5,2,6],4,'gym');
+  else{take([0,1,3,4,5,2,6],4,'gym');take([2,5,6,0,1,3,4],2,'pil')}
+  let gi=0,pi=0;ds.forEach(d=>{if(out[d]==='gym')out[d]={kind:'gym',s:SPLIT[who].gym[gi++%4]};else if(out[d]==='pil')out[d]={kind:'pil',s:SPLIT[who].pil[pi++%2]}});
+  return WP[key]=out;
+}
+function sessionItem(who,d,g,P){const a=weekPlan(who,monday(d))[d];if(!a)return null;const pil=a.kind==='pil',len=pil?50:75;
+  return {t:g,end:g+len,title:(pil?'Pilates':'Gym')+' — '+a.s[0],sub:a.s[1]+'\n'+a.s[2].join('\n'),c:'var(--teal)',k:P+(pil?'pilates':'gym'),ai:1,kind:pil?'pil':'gym'}}
+function planKarim(d,probe){
   const tasks=tasksOn(d),work=tasks.length>0,demo=tasks.some(t=>t.type==='Demolition');
   const evT=eventsOn(d),evY=eventsOn(add(d,-1));
   const tmT=tasksOn(add(d,1)),demoTm=tmT.some(t=>t.type==='Demolition'),workTm=tmT.length>0;
@@ -221,9 +254,9 @@ function planKarim(d){
   const night=evT.length?ROSTER_END+40:sleep-45;
   items.push({t:night,title:'Shisha #3',sub:'Before bed',c:'var(--pink)',k:P+'sh3'});busy.push([night,night+30]);
   let cands=work&&!evT.length?[945,1020,1170,1230]:evT.length&&!work?[wake+40,wake+30,wake+60]:work?[]:[wake+60,600,660,1020,1080];
-  const g=pick(busy,cands,75,wake+30,sleep-90);
-  if(g!=null)items.push({t:g,end:g+75,title:'Gym',sub:'Smart slot · 75 min',c:'var(--teal)',k:P+'gym',ai:1});
-  else notes.push(['warn','No gym gap today — treat it as a rest day.']);
+  const g=pick(busy,cands,75,wake+30,sleep-90);if(probe)return g;
+  const si=g!=null&&sessionItem('karim',d,g,P);
+  if(si)items.push(si);else notes.push(['info','Rest day — no training scheduled.']);
   items.push({t:sleep,title:'Sleep',sub:demoTm?'Wake 6am for demo':evT.length?'Late finish':'',c:'var(--mut)'});
   items.sort((a,b)=>a.t-b.t);return{items,notes,busy,wake,sleep};
 }
@@ -233,7 +266,7 @@ function cleaningDays(weekStart){
   [1,5].forEach(pref=>{for(const o of [0,1,-1,2,-2,3,-3]){const i=pref+o;if(i<0||i>6)continue;const d=ds[i];if(!eventsOn(d).length&&!chosen.includes(d)){chosen.push(d);return}}});
   return chosen;
 }
-function planShayah(d){
+function planShayah(d,probe){
   const evT=eventsOn(d),evY=eventsOn(add(d,-1)),notes=[],items=[],busy=[];
   const wake=evY.length?600:450,sleep=evT.length?1530:1380,P='p:shayah:'+d+':';
   if(evT.length)notes.push(['info','Work tonight — '+evT.map(e=>e.name).join(', ')+'. Bed around 1:30am.']);
@@ -241,9 +274,11 @@ function planShayah(d){
   items.push({t:wake,title:'Wake up',sub:'',c:'var(--pink)'});
   const l=wake+60;items.push({t:l,title:'Laundry',sub:'Daily',c:'var(--blue)',k:P+'laundry'});busy.push([l,l+45]);
   if(evT.length){items.push({t:ROSTER_START,end:ROSTER_END,title:evT.map(e=>e.name).join(', '),sub:'Work · Afterpay Arena',c:'var(--violet)',k:rk(evT[0])});busy.push([ROSTER_START,ROSTER_END])}
+  {const dn=evT.length?1080:1110,m=mealFor(d);items.push({t:dn,title:'Dinner — '+m[0],sub:m[1]+(evT.length?' · on break':''),c:'var(--teal)',k:P+'dinner',kind:'meal'});if(!evT.length)busy.push([dn,dn+45])}
   if(cleaningDays(monday(d)).includes(d)){const c=pick(busy,[wake+120,wake+90,780,840,600],120,wake,sleep-60);if(c!=null){items.push({t:c,end:c+120,title:'Clean the house',sub:'2× a week',c:'var(--amber)',k:P+'clean'});busy.push([c,c+120])}}
-  const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,1020,1080],75,wake+30,sleep-90);
-  if(g!=null)items.push({t:g,end:g+75,title:'Gym',sub:'Smart slot · 75 min',c:'var(--teal)',k:P+'gym',ai:1});
+  const g=pick(busy,evT.length?[wake+75,wake+50,wake+120]:[wake+90,wake+120,660,780,1020,1080],75,wake+30,sleep-90);if(probe)return g;
+  const si=g!=null&&sessionItem('shayah',d,g,P);
+  if(si)items.push(si);else notes.push(['info','Rest day — no training scheduled.']);
   items.push({t:sleep,title:'Sleep',sub:'',c:'var(--mut)'});
   items.sort((a,b)=>a.t-b.t);return{items,notes,busy,wake,sleep};
 }
@@ -252,9 +287,27 @@ const plan=d=>S.profile==='karim'?planKarim(d):planShayah(d);
 /* ---------- views (magazine) ---------- */
 const $=id=>document.getElementById(id);
 function heroImg(src,l,r,ht){return `<figure class="hero" style="height:${ht||300}px"><img src="${src}" alt="" style="object-position:${src.includes('backhoe')?'center 82%':'center'}"><figcaption class="ov"><span>${l}</span><span>${r||''}</span></figcaption></figure>`}
+const PIL=['img/pil1.jpg','img/pil2.jpg','img/pil3.jpg','img/pil4.jpg'];
 const SHI=['img/coal1.jpg','img/coal2.jpg','img/coal3.jpg'];
 const LD=['img/ld1.jpg','img/ld2.jpg','img/ld3.jpg','img/ld4.jpg'],CL=['img/cl1.jpg','img/cl2.jpg','img/cl3.jpg','img/cl4.jpg','img/cl5.jpg'];
 const dayIdx=d=>Math.round(parse(d)/864e5);
+const MEALS=[
+ ['Lemon-garlic chicken','Jasmine rice · charred broccolini'],
+ ['Grilled salmon','Brown rice · cucumber & avocado salad'],
+ ['Beef & broccoli stir-fry','Jasmine rice · sesame & spring onion'],
+ ['Chicken shawarma bowl','Rice · tabouli · garlic yoghurt'],
+ ['Lamb kofta','Saffron rice · tomato & cucumber salad'],
+ ['Teriyaki salmon','Sushi rice · bok choy · edamame'],
+ ['Chilli-lime prawns','Coconut rice · crunchy Asian slaw'],
+ ['Turkey san choy bau','Steamed rice · lettuce cups · carrot'],
+ ['Harissa chicken','Basmati · roasted capsicum & zucchini'],
+ ['Eye fillet steak','Rice · garlic green beans · mushrooms'],
+ ['Herbed barramundi','Wild rice · asparagus · lemon'],
+ ['Chicken & veg fried rice','Egg · peas · carrot · spring onion'],
+ ['Moroccan beef','Fluffy rice · roasted carrots · herbs'],
+ ['Chicken souvlaki','Lemon rice · Greek salad · tzatziki']];
+const mealFor=d=>MEALS[dayIdx(d)%MEALS.length];
+
 const PIMG={karim:{cover:'img/backhoe.jpg',hero:'img/db10.jpg',gym:'img/plates.jpg'},shayah:{cover:'img/spot.jpg',hero:'img/towels.jpg',gym:'img/rack.jpg'}};
 const NAME=()=>S.profile==='karim'?'Karim':'Shayah';
 function dd(s){const d=parse(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2)}
@@ -270,21 +323,25 @@ function render(){
   const a=$('app');let h='';
   if(V.screen==='home')h=home();
   else if(V.screen==='biz')h=V.prop?propView():V.tab==='week'?weekView():V.tab==='month'?monthView():V.tab==='props'?propsView():eventsView();
+  else if(V.screen==='training')h=trainingView();
+  else if(V.screen==='dinner')h=dinnerView();
   else h=personalView();
   a.innerHTML='<div class="wrap fade">'+h+'</div>';
   nav();window.scrollTo(0,0);
 }
+const LOGO=(s=1)=>`<svg class="mark" viewBox="0 0 64 64" width="${44*s}" height="${44*s}" aria-hidden="true"><circle cx="32" cy="32" r="30.5" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width=".5" stroke-dasharray="1 2.2"/><text x="32" y="40" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-style="italic" font-weight="300" font-size="25" fill="currentColor">di</text></svg>`;
 function mast(mid){return `<div class="mast"><span class="brand">the daily issue</span><span>${mid}</span><span>${dd(today())}</span></div>`}
 function folio(l,n){return `<div class="folio"><span>${l}</span><span>${n}</span></div>`}
 function home(){
   const wk=monday(today()),k=S.profile==='karim';let tasks=0;const ev=new Set();
   for(let i=0;i<7;i++){const d=add(wk,i);tasks+=tasksOn(d).filter(t=>!t.done).length;eventsOn(d).forEach(e=>ev.add(e.id))}
-  const p=plan(today()),gym=p.items.find(i=>i.title==='Gym');
+  const p=plan(today()),gym=p.items.find(i=>i.kind);
   const ln=(n,label,pg,go)=>`<button class="ln" data-a="goto" data-v="${go}"><span style="white-space:nowrap">${n} /</span><span>${label}</span><span class="pg">${pg}</span></button>`;
-  return `${mast('Issue '+pad(wkno(today())))}
+  const cov=(S.cover&&S.cover[S.profile])||PIMG[S.profile].cover;
+  return `<div class="logo">${LOGO()}<div><div class="wm">the daily issue</div><div class="mono mut" style="font-size:10px">№ ${pad(wkno(today()))} · ${dd(today())} · ${k?'Karim':'Shayah'}</div></div></div>
   <div class="title">${k?'Karim':'Shayah'}<br><em>${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()]}</em></div>
   <div class="tabs"><button class="${k?'on':''}" data-a="prof" data-v="karim">Karim</button><span class="mut">/</span><button class="${!k?'on':''}" data-a="prof" data-v="shayah">Shayah</button></div>
-  <figure><div class="cover" style="aspect-ratio:4/5"><img src="${PIMG[S.profile].cover}" alt=""></div>
+  <figure><div class="cover" style="aspect-ratio:4/5"><img src="${cov}" alt=""><button class="cvbtn" data-a="cover">Change photo</button>${S.cover&&S.cover[S.profile]?'<button class="cvbtn l" data-a="coverreset">Reset</button>':''}</div>
   <figcaption class="cap">${k?`<span>01 / Business</span><span>${tasks} on site · ${ev.size} rosters</span>`:`<span>01 / Work</span><span>${ev.size} event${ev.size==1?'':'s'} this week</span>`}</figcaption></figure>
   <div class="toc">
     <div class="sec"><div class="no">01</div><div><div class="hd">Business</div></div>
@@ -295,7 +352,9 @@ function home(){
     </div>
     <div class="sec"><div class="no">02</div><div><div class="hd">Personal</div></div>
       ${ln('02.1',"Today's plan",fmt(p.wake),'personal')}
-      ${ln('02.2','Gym',gym?fmt(gym.t):'Rest','personal')}
+      ${ln('02.2',gym?(gym.kind==='pil'?'Pilates':'Gym')+' · '+gym.title.split(' — ')[1]:'Rest day',gym?fmt(gym.t):'—','personal')}
+      ${ln('02.4','Training split','→','training')}
+      ${k?'':ln('02.5','Dinner · '+mealFor(today())[0],'→','dinner')}
       ${ln('02.3','Lights out',fmt(p.sleep),'personal')}
     </div>
   </div>
@@ -364,8 +423,28 @@ function personalView(){
   if(k)h+=V.padelForm?`<div class="form"><div class="lbl">Padel · ${dname(V.sel)} ${nice(V.sel)}</div><input type="time" id="ptime" value="18:00"><div class="row"><button class="btn ghost sp" data-a="padelsmart">✦ Best time</button><button class="btn sp" data-a="addpadel">Add</button></div></div>`:`<button class="btn ghost full" style="margin:4px 0 16px" data-a="padelform">+ Add padel</button>`;
   h+='<div class="tl">';
   p.items.forEach(i=>{const dn=i.k&&isDone(i.k);
-    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.title==='Gym'?`<img class="thumb" src="${PIMG[S.profile].gym}" alt="">`:i.c==='var(--violet)'?`<img class="thumb" src="img/dance.jpg" alt="" style="height:120px">`:i.title==='Laundry'?`<img class="thumb" src="${LD[dayIdx(V.sel)%LD.length]}" alt="">`:i.title==='Clean the house'?`<img class="thumb" src="${CL[dayIdx(V.sel)%CL.length]}" alt="">`:i.title.startsWith('Shisha')?`<img class="thumb sh" src="${SHI[+i.title.slice(-1)-1]}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
+    h+=`<div class="ti ${dn?'done':''}"><div class="tm">${fmt(i.t)}</div><div><div class="t">${esc(i.title)}${i.ai?' <span class="ai mut">✦ smart</span>':''}</div>${i.sub||i.end?`<div class="s">${i.end?fmt(i.t)+' – '+fmt(i.end)+(i.sub?' · ':''):''}${esc(i.sub||'')}</div>`:''}${i.kind==='gym'?`<img class="thumb" src="${PIMG[S.profile].gym}" alt="">`:i.kind==='pil'?`<img class="thumb" src="${PIL[dayIdx(V.sel)%PIL.length]}" alt="">`:i.c==='var(--violet)'?`<img class="thumb" src="img/dance.jpg" alt="" style="height:120px">`:i.title==='Laundry'?`<img class="thumb" src="${LD[dayIdx(V.sel)%LD.length]}" alt="">`:i.title==='Clean the house'?`<img class="thumb" src="${CL[dayIdx(V.sel)%CL.length]}" alt="">`:i.title.startsWith('Shisha')?`<img class="thumb sh" src="${SHI[+i.title.slice(-1)-1]}" alt="">`:''}</div><div class="tools">${i.del?`<button class="del" data-a="delpadel" data-v="${i.del}">×</button>`:''}${i.k?`<button class="chk ${dn?'on':''}" data-a="tick" data-k="${esc(i.k)}"></button>`:''}</div></div>`});
   return h+'</div>'+folio('02.1 / The day',pad(parse(V.sel).getDate()));
+}
+function trainingView(){
+  const k=S.profile==='karim',who=S.profile,w=monday(V.sel),wp=weekPlan(who,w);
+  let h=`${mast('02.4 — Training')}<button class="back" data-a="home">← Contents</button>${heroImg(k?'img/rack.jpg':'img/pil2.jpg','Training split',k?'4 × gym':'4 × gym · 2 × pilates',280)}
+  <div class="kick">02.4 — Training</div><div class="h1">The <em>split</em></div><div class="dek">${k?'Four lifting days a week — push, pull, legs, upper.':'Four lifting days and two reformer pilates classes a week.'} Days are placed around work automatically.</div>`;
+  h+=`<div class="ctrl"><button class="arr" data-a="pw" data-v="-7">←</button><span>Week of ${nice(w)}</span><button class="arr" data-a="pw" data-v="7">→</button></div><div class="list">`;
+  for(let i=0;i<7;i++){const d=add(w,i),a=wp[d];h+=`<div class="li"><span class="n">${dname(d).toUpperCase()}</span><span><div class="a">${a?(a.kind==='pil'?'Pilates — ':'Gym — ')+a.s[0]:'<span class="mut"><em>Rest</em></span>'}</div><div class="m">${nice(d)}${a?' · '+a.s[1]:''}</div></span><span></span></div>`}
+  h+='</div>';
+  const sec=(title,arr)=>`<div class="kick" style="margin-top:30px">${title}</div>`+arr.map((s,j)=>`<div class="day"><div><div class="dn">${pad(j+1)}</div><div class="dw">Day</div></div><div><div class="it"><div class="sp"><div class="k"><i style="background:var(--teal)"></i>${esc(s[1])}</div><div class="t">${esc(s[0])}</div><div class="s" style="white-space:pre-line;line-height:1.7">${s[2].map(esc).join('\n')}</div></div></div></div></div>`).join('');
+  h+=sec('Weights',SPLIT[who].gym);if(SPLIT[who].pil.length)h+=sec('Pilates',SPLIT[who].pil);
+  return h+folio('02.4 / Training',pad(wkno(w)));
+}
+function dinnerView(){
+  const w=monday(V.sel);
+  let h=`${mast('02.5 — Dinner')}<button class="back" data-a="home">← Contents</button>
+  <div class="kick">02.5 — Dinner</div><div class="h1">Dinner <em>ideas</em></div><div class="dek">Healthy, high-protein, no pork — protein, rice and vegetables. A different one every night.</div>`;
+  h+=`<div class="ctrl"><button class="arr" data-a="pw" data-v="-7">←</button><span>Week of ${nice(w)}</span><button class="arr" data-a="pw" data-v="7">→</button></div><div class="list">`;
+  for(let i=0;i<7;i++){const d=add(w,i),m=mealFor(d);h+=`<div class="li"><span class="n">${dname(d).toUpperCase()}</span><span><div class="a">${d===today()?'<em>':''}${esc(m[0])}${d===today()?'</em>':''}</div><div class="m">${esc(m[1])}</div></span><span class="mut mono" style="font-size:10px">${d===today()?'Tonight':''}</span></div>`}
+  h+='</div><div class="kick" style="margin-top:30px">The full menu</div><div class="list">'+MEALS.map((m,i)=>`<div class="li"><span class="n">№${pad(i+1)}</span><span><div class="a">${esc(m[0])}</div><div class="m">${esc(m[1])}</div></span><span></span></div>`).join('')+'</div>';
+  return h+folio('02.5 / Dinner',pad(wkno(w)));
 }
 function nav(){
   const n=$('nav'),show=V.screen==='biz';
@@ -398,8 +477,10 @@ document.addEventListener('click',e=>{
     case 'deltask':P.tasks=P.tasks.filter(t=>t.id!==v);save();break;
     case 'delprop':if(confirm('Delete this property and its tasks?')){S.properties=S.properties.filter(x=>x.id!==V.prop);V.prop=null;save()}break;
     case 'addev':{const n=$('ename').value.trim(),d=$('edate').value;if(!n||!d)return;S.extraEvents.push({id:'x'+uid(),name:n,dates:[d]});save();break}
+    case 'cover':$('coverIn').click();return;
+    case 'coverreset':if(S.cover)delete S.cover[S.profile];save();break;
     case 'padelform':V.padelForm=true;break;
-    case 'padelsmart':{const p=planKarim(V.sel);const s=pick(p.busy.concat(p.items.filter(i=>i.title==='Gym').map(i=>[i.t,i.end])),(eventsOn(V.sel).length?[p.wake+40,p.wake+60]:[1080,1140,1200,1020,600,660,720,960]),90,p.wake+30,p.sleep-60);
+    case 'padelsmart':{const p=planKarim(V.sel);const s=pick(p.busy.concat(p.items.filter(i=>i.kind).map(i=>[i.t,i.end])),(eventsOn(V.sel).length?[p.wake+40,p.wake+60]:[1080,1140,1200,1020,600,660,720,960]),90,p.wake+30,p.sleep-60);
       if(s==null){alert('No free 90-min window that day.');return}$('ptime').value=pad(Math.floor(s/60))+':'+pad(s%60);return}
     case 'addpadel':{const t=$('ptime').value;if(!t)return;const[hh,mm]=t.split(':').map(Number);S.padel.push({id:uid(),date:V.sel,start:hh*60+mm});V.padelForm=false;save();break}
     case 'delpadel':S.padel=S.padel.filter(p=>p.id!==v);save();break;
@@ -413,7 +494,7 @@ document.addEventListener('click',e=>{
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('planner:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const L={pin:'',first:null};
 function lockUI(msg){const saved=localStorage.getItem('planner-pin');const t=!saved?(L.first?'Confirm your passcode':'Create a 4-digit passcode'):'Enter passcode';
-  $('lock').innerHTML=`<div style="font-family:var(--serif);font-style:italic;font-size:18px;color:var(--mut)">the daily issue</div><div class="lt">${t}</div><div class="dotsrow" id="ld">${[0,1,2,3].map(i=>`<i class="${i<L.pin.length?'f':''}"></i>`).join('')}</div><div class="err">${msg||''}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-pin="${k}">${k}</button>`).join('')}</div>`}
+  $('lock').innerHTML=`${LOGO(1.4)}<div style="font-family:var(--serif);font-weight:300;font-size:22px;letter-spacing:-.02em">the daily issue</div><div class="lt">${t}</div><div class="dotsrow" id="ld">${[0,1,2,3].map(i=>`<i class="${i<L.pin.length?'f':''}"></i>`).join('')}</div><div class="err">${msg||''}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-pin="${k}">${k}</button>`).join('')}</div>`}
 function showLock(){$('lock').style.display='flex';L.pin='';L.first=null;lockUI()}
 $('lock').addEventListener('click',async e=>{const b=e.target.closest('[data-pin]');if(!b)return;e.stopPropagation();const k=b.dataset.pin;
   if(k==='⌫')L.pin=L.pin.slice(0,-1);else if(L.pin.length<4)L.pin+=k;lockUI();if(L.pin.length<4)return;
@@ -424,6 +505,7 @@ $('lock').addEventListener('click',async e=>{const b=e.target.closest('[data-pin
 function unlock(){sessionStorage.setItem('planner-ok','1');$('lock').style.display='none'}
 if(!sessionStorage.getItem('planner-ok'))showLock();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sessionStorage.removeItem('planner-ok');showLock()}});
+$('coverIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.cover=S.cover||{};S.cover[S.profile]=c.toDataURL('image/jpeg',.8);try{save()}catch(err){alert('Photo too large to save.');delete S.cover[S.profile]}e.target.value='';render()};im.src=r.result};r.readAsDataURL(f)});
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
